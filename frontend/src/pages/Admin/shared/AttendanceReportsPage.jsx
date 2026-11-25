@@ -341,12 +341,14 @@ export function AttendanceReportsPage() {
                   >
                     <ClipboardList size={22} />
                   </span>
+                  <h3 className='attendance-report-card-title'>{report.branch}</h3>
                 </div>
                 <div className='attendance-report-card-copy'>
-                  <span className='attendance-report-service'>
-                    {report.service.toUpperCase()} SERVICE
-                  </span>
-                  <h3>{report.branch}</h3>
+                  {report.status !== 'Pending' && (
+                    <span className='attendance-report-service'>
+                      {report.service.toUpperCase()} SERVICE
+                    </span>
+                  )}
                   <p className='attendance-report-card-date'>
                     Service date · {formatDate(report.date)}
                   </p>
@@ -388,7 +390,11 @@ export function AttendanceReportsPage() {
                   </div>
                 )}
                 <footer className='attendance-report-card-meta'>
-                  {report.status !== 'Pending' && (
+                  {report.status === 'Pending' ? (
+                    <span className='attendance-report-service'>
+                      {report.service.toUpperCase()} SERVICE
+                    </span>
+                  ) : (
                     <span>
                       <strong>Submitted by</strong>
                       {report.submittedBy}
