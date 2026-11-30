@@ -227,7 +227,7 @@
 
 .attendance-report-cards {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(280px, auto);
   align-content: start;
   min-height: 0;
@@ -394,22 +394,17 @@
   font-size: 12px;
   font-weight: 650;
   margin-bottom: 5px;
+  grid-column: 1;
 }
 
 .attendance-report-card-date {
   grid-column: 1;
+  grid-row: 1 / -1;
   color: #758179;
   font-size: 12px;
 }
 
 .attendance-report-copy-total {
-  display: grid;
-  grid-column: 2;
-  grid-row: 1 / 4;
-  align-content: center;
-  justify-items: end;
-  gap: 3px;
-  padding-left: 10px;
   text-align: right;
 }
 
@@ -433,7 +428,8 @@
 .attendance-report-demographics {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 100px;
   margin: 0;
 }
 
@@ -441,12 +437,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  margin-bottom: 4px;
   min-width: 0;
 }
 
 .attendance-report-demographics dt {
   color: #758179;
   font-size: 12px;
+  text-transform: uppercase;
 }
 
 .attendance-report-demographics dd {

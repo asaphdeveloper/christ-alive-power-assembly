@@ -16,7 +16,8 @@
   color: #363d44;
   color: #555;
   font: inherit;
-  font-size: 14px;
+  font-size: 12px;
+  text-transform: uppercase;
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;

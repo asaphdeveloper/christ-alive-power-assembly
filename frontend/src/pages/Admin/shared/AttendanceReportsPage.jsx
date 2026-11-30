@@ -275,9 +275,7 @@ export function AttendanceReportsPage() {
               <AdminFilterDropdown
                 name='attendance-report-sort'
                 label={
-                  sortBy === 'attendance'
-                    ? 'Highest attendance'
-                    : 'Date sent'
+                  sortBy === 'attendance' ? 'Highest attendance' : 'Date sent'
                 }
                 value={sortBy}
                 options={[
@@ -319,7 +317,10 @@ export function AttendanceReportsPage() {
                         <MoreVertical size={18} aria-hidden='true' />
                       </button>
                       {openMenuId === report.id && (
-                        <div className='attendance-report-card-menu' role='menu'>
+                        <div
+                          className='attendance-report-card-menu'
+                          role='menu'
+                        >
                           <button
                             type='button'
                             role='menuitem'
@@ -341,7 +342,9 @@ export function AttendanceReportsPage() {
                   >
                     <ClipboardList size={22} />
                   </span>
-                  <h3 className='attendance-report-card-title'>{report.branch}</h3>
+                  <h3 className='attendance-report-card-title'>
+                    {report.branch}
+                  </h3>
                 </div>
                 <div className='attendance-report-card-copy'>
                   {report.status !== 'Pending' && (
@@ -349,12 +352,15 @@ export function AttendanceReportsPage() {
                       {report.service.toUpperCase()} SERVICE
                     </span>
                   )}
-                  <p className='attendance-report-card-date'>
-                    Service date · {formatDate(report.date)}
-                  </p>
+                  {report.status !== 'Pending' && (
+                    <p className='attendance-report-card-date'>
+                      Service date · {formatDate(report.date)}
+                    </p>
+                  )}
+
                   {report.status !== 'Pending' && (
                     <div className='attendance-report-copy-total'>
-                      <span>Total people</span>
+                      {/* <span>Total people</span> */}
                       <strong>{report.total.toLocaleString()}</strong>
                     </div>
                   )}
