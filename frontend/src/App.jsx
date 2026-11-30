@@ -6,6 +6,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { RequireAuth } from './auth/RequireAuth';
 import { RequireRole } from './auth/RequireRole';
 import { useAuth } from './auth/useAuth';
+import { LoadingSpinner } from './components/LoadingSpinner';
 import './App.css';
 
 const HomePage = lazy(() =>
@@ -115,6 +116,7 @@ function App() {
               aria-busy='true'
               className='route-loading'
             >
+              <LoadingSpinner size='large' />
               <span className='sr-only'>Loading page…</span>
             </main>
           }

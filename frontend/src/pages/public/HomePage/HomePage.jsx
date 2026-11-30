@@ -10,6 +10,7 @@ import { Navbar } from '../../../components/Navbar';
 import { Footer } from '../../../components/Footer';
 import { Hero } from './Hero';
 import { SectionReveal } from './SectionReveal';
+import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import '../../../index.css';
 import './HomePage.css';
 import './HomePageMobile.css';
@@ -27,7 +28,7 @@ export const HomePage = () => {
         <SectionReveal effect="about"><About /></SectionReveal>
         <SectionReveal effect="pastor"><Pastor /></SectionReveal>
         <SectionReveal effect="branches"><Branches /></SectionReveal>
-        <SectionReveal effect="resources"><Suspense fallback={<div className="resources-loading" aria-busy="true" />}><Resources /></Suspense></SectionReveal>
+        <SectionReveal effect="resources"><Suspense fallback={<div className="resources-loading" aria-busy="true"><LoadingSpinner size="large" /><span className="sr-only">Loading resources…</span></div>}><Resources /></Suspense></SectionReveal>
         <SectionReveal effect="upcoming"><Upcoming /></SectionReveal>
         <SectionReveal effect="giving"><Giving /></SectionReveal>
       </main>

@@ -655,7 +655,7 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                 aria-busy={isUploading}
               >
                 {isUploading ? (
-                  <LoadingSpinner />
+                  <LoadingSpinner size='small' />
                 ) : (
                   <Upload size={15} aria-hidden='true' />
                 )}
@@ -746,7 +746,7 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                     disabled={isSavingHymn || isLoadingHymn}
                     aria-busy={isSavingHymn}
                   >
-                    {isSavingHymn ? <LoadingSpinner /> : null}
+                    {isSavingHymn ? <LoadingSpinner size='small' /> : null}
                     {isSavingHymn ? 'Saving…' : 'Save lyrics'}
                   </button>
                   {savedHymnLyrics && isEditingHymnLyrics && (
@@ -782,7 +782,7 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                 onClick={handlePublishHymn}
               >
                 {isPublishingHymn ? (
-                  <LoadingSpinner />
+                  <LoadingSpinner size='small' />
                 ) : (
                   <Globe size={14} aria-hidden='true' />
                 )}
@@ -1018,7 +1018,7 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
               >
                 {isDeleting ? (
                   <>
-                    <LoadingSpinner /> Deleting…
+                    <LoadingSpinner size='small' /> Deleting…
                   </>
                 ) : (
                   'Delete'

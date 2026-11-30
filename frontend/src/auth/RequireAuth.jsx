@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './useAuth';
+import { LoadingSpinner } from '../components/LoadingSpinner';
 
 export function RequireAuth() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -8,6 +9,7 @@ export function RequireAuth() {
   if (isLoading) {
     return (
       <main className='route-loading' aria-busy='true'>
+        <LoadingSpinner size='large' />
         <span className='sr-only'>Checking your session…</span>
       </main>
     );

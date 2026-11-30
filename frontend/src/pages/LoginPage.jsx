@@ -126,7 +126,7 @@ export function LoginPage() {
             </p>
           )}
           <button className='login-submit' type='submit' disabled={isSubmitting} aria-busy={isSubmitting}>
-            {isSubmitting ? <><LoadingSpinner /> Signing in…</> : 'Sign in'}
+            {isSubmitting ? <><LoadingSpinner size='small' /> Signing in…</> : 'Sign in'}
           </button>
         </form>
         <a className='login-home-link' href='/'>

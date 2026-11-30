@@ -75,7 +75,7 @@ export function AdminSidebar({
           {isProfileMenuOpen && (
             <div className='admin-profile-menu' role='menu' aria-label={`${profileName} account menu`}>
               <button type='button' className='admin-profile-menu-item' role='menuitem' disabled={isSigningOut} aria-busy={isSigningOut} onClick={handleLogOut}>
-                {isSigningOut ? <LoadingSpinner /> : <LogOut size={16} aria-hidden='true' />}
+                {isSigningOut ? <LoadingSpinner size='small' /> : <LogOut size={16} aria-hidden='true' />}
                 <span>{isSigningOut ? 'Logging out…' : 'Log out'}</span>
               </button>
             </div>

@@ -307,6 +307,8 @@ main:focus {
 }
 .route-loading {
   min-height: 100svh;
+  display: grid;
+  place-content: center;
 }
 /* Preserve the intrinsic ratio when the logo width changes at breakpoints. */
 .logo {

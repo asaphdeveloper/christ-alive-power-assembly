@@ -96,7 +96,7 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
               aria-busy={isSigningOut}
               onClick={handleLogOut}
             >
-              {isSigningOut ? <LoadingSpinner /> : <LogOut size={16} aria-hidden='true' />}
+              {isSigningOut ? <LoadingSpinner size='small' /> : <LogOut size={16} aria-hidden='true' />}
               <span>{isSigningOut ? 'Logging out…' : 'Log out'}</span>
             </button>
           </div>
