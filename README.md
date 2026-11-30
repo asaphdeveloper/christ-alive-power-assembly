@@ -57,5 +57,3 @@ add loading spinner to send attendance button
 i want to fully implement the ability for the logged in branch media admin to send the attendance and the headquater media admin and also the general overseer shoould be able to see the sent attendance reocord.
 
 i want an exclamation icon in the middle of attendance-report-card-banner is-pending
-
-branch-media-hymn-status

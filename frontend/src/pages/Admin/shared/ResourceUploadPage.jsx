@@ -693,7 +693,7 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
               <>
                 <div className='branch-media-hymn-editor'>
                   <div className='branch-media-hymn-number-row'>
-                    <label className='branch-media-hymn-number-field'>
+                    <label className={`branch-media-hymn-number-field${isHymnPublished ? ' is-published' : ''}`}>
                       <span id='branch-media-hymn-number-label'>
                         Hymn number
                       </span>
@@ -709,6 +709,14 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                           isLoadingHymn ||
                           (Boolean(savedHymnLyrics) && !isEditingHymnLyrics)
                         }
+                        tabIndex={
+                          savedHymnLyrics && !isEditingHymnLyrics ? -1 : undefined
+                        }
+                        onMouseDown={(event) => {
+                          if (savedHymnLyrics && !isEditingHymnLyrics) {
+                            event.preventDefault();
+                          }
+                        }}
                         required
                       />
                     </label>
