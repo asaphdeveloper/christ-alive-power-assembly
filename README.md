@@ -56,6 +56,6 @@ add loading spinner to send attendance button
 
 i want to fully implement the ability for the logged in branch media admin to send the attendance and the headquater media admin and also the general overseer shoould be able to see the sent attendance reocord.
 
-change branch-media-hymn-panel loading such that it loads just like branch-media-current-uploads. intead of having loading in branch-media-hymn-heading and also in the textarea i just want a loading animation exactly like that of branch-media-current-uploads. so that while loading branch-media-hymn-editor is hidden
-
 i want an exclamation icon in the middle of attendance-report-card-banner is-pending
+
+branch-media-hymn-status

@@ -678,117 +678,136 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                   <h2>Sunday Hymn lyrics</h2>
                   <p>Paste the hymn lyrics below.</p>
                 </div>
-                <p
-                  className={`branch-media-hymn-status${isHymnPublished ? ' is-published' : ''}`}
-                  role='status'
-                  aria-live='polite'
-                >
-                  {isLoadingHymn
-                    ? 'Checking published hymn…'
-                    : isHymnPublished
-                      ? 'Hymn up to date'
-                      : 'The saved hymn has not been published to the public website yet.'}
-                </p>
               </div>
             </header>
-            <label className='branch-media-hymn-editor'>
-              <span id='branch-media-hymn-number-label'>Hymn number</span>
-              <input
-                type='number'
-                min='1'
-                max='99999'
-                step='1'
-                placeholder='Enter hymn number'
-                value={hymnNumber}
-                onChange={(event) => setHymnNumber(event.target.value)}
-                readOnly={
-                  isLoadingHymn ||
-                  (Boolean(savedHymnLyrics) && !isEditingHymnLyrics)
-                }
-                aria-labelledby='branch-media-hymn-number-label'
-                required
-              />
-              <textarea
-                value={hymnLyrics}
-                onChange={(event) => setHymnLyrics(event.target.value)}
-                readOnly={
-                  isLoadingHymn ||
-                  (Boolean(savedHymnLyrics) && !isEditingHymnLyrics)
-                }
-                aria-busy={isLoadingHymn}
-                placeholder={
-                  isLoadingHymn
-                    ? 'Loading saved hymn lyrics…'
-                    : 'Paste hymn lyrics here…\n\nSeparate verses with a blank line.'
-                }
-                rows={10}
-              />
-            </label>
-            <div className='branch-media-hymn-actions'>
-              {savedHymnLyrics && !isEditingHymnLyrics ? (
-                <button
-                  className='branch-media-hymn-save'
-                  type='button'
-                  disabled={isSavingHymn || isPublishingHymn || isLoadingHymn}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setIsEditingHymnLyrics(true);
-                  }}
-                >
-                  <Pencil size={14} aria-hidden='true' />
-                  Edit lyrics
-                </button>
-              ) : (
-                <>
-                  <button
-                    className='branch-media-hymn-save'
-                    type='submit'
-                    disabled={isSavingHymn || isLoadingHymn}
-                    aria-busy={isSavingHymn}
-                  >
-                    {isSavingHymn ? <LoadingSpinner size='small' /> : null}
-                    {isSavingHymn ? 'Saving…' : 'Save lyrics'}
-                  </button>
-                  {savedHymnLyrics && isEditingHymnLyrics && (
+            {isLoadingHymn ? (
+              <div
+                className='branch-media-uploads-loading branch-media-hymn-loading'
+                role='status'
+                aria-live='polite'
+              >
+                <LoadingSpinner />
+                <span>Loading saved hymn…</span>
+              </div>
+            ) : (
+              <>
+                <div className='branch-media-hymn-editor'>
+                  <div className='branch-media-hymn-number-row'>
+                    <label className='branch-media-hymn-number-field'>
+                      <span id='branch-media-hymn-number-label'>
+                        Hymn number
+                      </span>
+                      <input
+                        type='number'
+                        min='1'
+                        max='99999'
+                        step='1'
+                        placeholder='Enter hymn number'
+                        value={hymnNumber}
+                        onChange={(event) => setHymnNumber(event.target.value)}
+                        readOnly={
+                          isLoadingHymn ||
+                          (Boolean(savedHymnLyrics) && !isEditingHymnLyrics)
+                        }
+                        required
+                      />
+                    </label>
+                    <p
+                      className={`branch-media-hymn-status${isHymnPublished ? ' is-published' : ''}`}
+                      role='status'
+                      aria-live='polite'
+                    >
+                      {isHymnPublished
+                        ? 'Hymn up to date'
+                        : 'The saved hymn has not been published to the public website yet.'}
+                    </p>
+                  </div>
+                  <textarea
+                    value={hymnLyrics}
+                    onChange={(event) => setHymnLyrics(event.target.value)}
+                    readOnly={
+                      isLoadingHymn ||
+                      (Boolean(savedHymnLyrics) && !isEditingHymnLyrics)
+                    }
+                    aria-busy={isLoadingHymn}
+                    aria-label='Hymn lyrics'
+                    placeholder={
+                      isLoadingHymn
+                        ? 'Loading saved hymn lyrics…'
+                        : 'Paste hymn lyrics here…\n\nSeparate verses with a blank line.'
+                    }
+                    rows={10}
+                  />
+                </div>
+                <div className='branch-media-hymn-actions'>
+                  {savedHymnLyrics && !isEditingHymnLyrics ? (
                     <button
-                      className='branch-media-hymn-cancel'
+                      className='branch-media-hymn-save'
                       type='button'
-                      disabled={isSavingHymn || isPublishingHymn}
-                      onClick={() => {
-                        setHymnLyrics(savedHymnLyrics);
-                        setHymnNumber(savedHymnNumber);
-                        setIsEditingHymnLyrics(false);
+                      disabled={
+                        isSavingHymn || isPublishingHymn || isLoadingHymn
+                      }
+                      onClick={(event) => {
+                        event.preventDefault();
+                        setIsEditingHymnLyrics(true);
                       }}
                     >
-                      <X size={14} aria-hidden='true' />
-                      Cancel
+                      <Pencil size={14} aria-hidden='true' />
+                      Edit lyrics
                     </button>
+                  ) : (
+                    <>
+                      <button
+                        className='branch-media-hymn-save'
+                        type='submit'
+                        disabled={isSavingHymn || isLoadingHymn}
+                        aria-busy={isSavingHymn}
+                      >
+                        {isSavingHymn ? <LoadingSpinner size='small' /> : null}
+                        {isSavingHymn ? 'Saving…' : 'Save lyrics'}
+                      </button>
+                      {savedHymnLyrics && isEditingHymnLyrics && (
+                        <button
+                          className='branch-media-hymn-cancel'
+                          type='button'
+                          disabled={isSavingHymn || isPublishingHymn}
+                          onClick={() => {
+                            setHymnLyrics(savedHymnLyrics);
+                            setHymnNumber(savedHymnNumber);
+                            setIsEditingHymnLyrics(false);
+                          }}
+                        >
+                          <X size={14} aria-hidden='true' />
+                          Cancel
+                        </button>
+                      )}
+                    </>
                   )}
-                </>
-              )}
-              <button
-                className='branch-media-hymn-publish'
-                type='button'
-                disabled={
-                  isPublishingHymn ||
-                  isSavingHymn ||
-                  isLoadingHymn ||
-                  !savedHymnLyrics.trim() ||
-                  (isEditingHymnLyrics &&
-                    (hymnLyrics.trim() !== savedHymnLyrics ||
-                      hymnNumber !== savedHymnNumber))
-                }
-                aria-busy={isPublishingHymn}
-                onClick={handlePublishHymn}
-              >
-                {isPublishingHymn ? (
-                  <LoadingSpinner size='small' />
-                ) : (
-                  <Globe size={14} aria-hidden='true' />
-                )}
-                {isPublishingHymn ? 'Publishing…' : 'Publish hymn'}
-              </button>
-            </div>
+                  <button
+                    className='branch-media-hymn-publish'
+                    type='button'
+                    disabled={
+                      isPublishingHymn ||
+                      isSavingHymn ||
+                      isLoadingHymn ||
+                      !savedHymnLyrics.trim() ||
+                      (isEditingHymnLyrics &&
+                        (hymnLyrics.trim() !== savedHymnLyrics ||
+                          hymnNumber !== savedHymnNumber))
+                    }
+                    aria-busy={isPublishingHymn}
+                    onClick={handlePublishHymn}
+                  >
+                    {isPublishingHymn ? (
+                      <LoadingSpinner size='small' />
+                    ) : (
+                      <Globe size={14} aria-hidden='true' />
+                    )}
+                    {isPublishingHymn ? 'Publishing…' : 'Publish hymn'}
+                  </button>
+                </div>
+              </>
+            )}
           </form>
           <section
             className='branch-media-current-uploads'
