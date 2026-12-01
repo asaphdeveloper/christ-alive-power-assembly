@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { AdminLayout } from '../AdminLayout';
-import attendanceHistory from '../../../data/attendance-history.json';
+import { LoadingSpinner } from '../../../components/LoadingSpinner';
+import { apiFetch } from '../../../utils/api';
 import './attendancePage.css';
 
 const serviceDays = ['Sunday', 'Monday', 'Wednesday', 'Friday'];
@@ -13,24 +15,31 @@ function formatDate(dateString) {
   });
 }
 
-export function BranchMediaStatsPage({
-  user = { branch: 'your assigned branch' },
-}) {
-  const branchRecords = attendanceHistory.filter(
-    (record) => record.branch === user.branch,
-  );
+export function BranchMediaStatsPage() {
+  const [branchRecords, setBranchRecords] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/attendance/branch')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not load attendance statistics.');
+        return result.data.records;
+      })
+      .then((records) => { if (active) setBranchRecords(records); })
+      .catch((loadError) => { if (active) setError(loadError.message || 'Could not load attendance statistics.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []);
   const serviceRecords = serviceDays.map((service) => {
     const highest = branchRecords
-      .filter((record) => record.serviceDay === service)
+      .filter((record) => record.service === service)
       .reduce(
         (current, record) => {
-          const total =
-            Number(record.men || 0) +
-            Number(record.women || 0) +
-            Number(record.youth || 0) +
-            Number(record.children || 0);
+          const total = record.total;
           return !current || total > current.total
-            ? { ...record, total }
+            ? { ...record, serviceDate: record.date, total }
             : current;
         },
         null,
@@ -38,7 +47,6 @@ export function BranchMediaStatsPage({
     return {
       service,
       ...(highest ?? { total: 0, serviceDate: null }),
-      isSample: branchRecords.length === 0,
     };
   });
 
@@ -49,6 +57,13 @@ export function BranchMediaStatsPage({
           <h1 id='attendance-stats-title'>Attendance Statistic</h1>
           <span>Highest recorded attendance for each service day.</span>
         </header>
+        {error && <p role='alert'>{error}</p>}
+        {isLoading && (
+          <div className='attendance-loading-state' role='status' aria-live='polite'>
+            <LoadingSpinner />
+            <span>Loading attendance statistics…</span>
+          </div>
+        )}
         <section
           className='attendance-record-summary attendance-stats-summary'
           aria-label='Highest attendance by service day'
@@ -61,11 +76,7 @@ export function BranchMediaStatsPage({
               <div>
                 <p>Highest {record.service} Attendance</p>
                 <strong>{record.total.toLocaleString()}</strong>
-                <span>
-                  {record.isSample
-                    ? 'Temporary sample data'
-                    : `Record set · ${formatDate(record.serviceDate)}`}
-                </span>
+                <span>{record.serviceDate ? `Record set · ${formatDate(record.serviceDate)}` : 'No records yet'}</span>
               </div>
             </article>
           ))}

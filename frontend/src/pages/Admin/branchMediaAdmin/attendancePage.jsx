@@ -3,6 +3,7 @@ import {
   Baby,
   CalendarDays,
   Check,
+  FileText,
   Clock3,
   Mars,
   Plus,
@@ -13,8 +14,9 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../AdminLayout';
 import { Toast } from '../../../components/Toast';
-import attendanceHistory from '../../../data/attendance-history.json';
+import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import emptyIllustration from '../../../assets/images/empty.svg';
+import { apiFetch } from '../../../utils/api';
 import './attendancePage.css';
 
 const attendanceGroups = [
@@ -79,11 +81,26 @@ export function AttendancePage({
   const [date, setDate] = useState(getToday);
   const [figures, setFigures] = useState(emptyAttendance);
   const [records, setRecords] = useState([]);
+  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isEntryOpen, setIsEntryOpen] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(null);
   const service = useMemo(() => getService(date), [date]);
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/attendance/branch')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not load attendance history.');
+        return result.data.records;
+      })
+      .then((loadedRecords) => { if (active) setRecords(loadedRecords); })
+      .catch((loadError) => { if (active) setError(loadError.message || 'Could not load attendance history.'); })
+      .finally(() => { if (active) setIsLoadingRecords(false); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (!isEntryOpen) return undefined;
     function handleKeyDown(event) {
@@ -96,82 +113,25 @@ export function AttendancePage({
     (sum, group) => sum + Number(figures[group.key] || 0),
     0,
   );
-  const alreadySent = [...attendanceHistory, ...records].some(
+  const alreadySent = records.some(
     (record) =>
-      record.branch === user.branch &&
-      record.serviceDate === date &&
-      record.serviceDay === service &&
-      record.status === 'Delivered',
+      record.date === date && record.service === service,
   );
   const weekStart = getWeekStart(getToday());
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 6);
   weekEnd.setHours(23, 59, 59, 999);
-  const branchRecords = [
-    ...attendanceHistory
-      .filter((record) => record.branch === user.branch)
-      .map((record) => ({ ...record, isSample: true })),
-    ...records.filter((record) => record.branch === user.branch),
-  ].map((record) => ({
-    ...record,
-    date: record.serviceDate ?? record.date,
-    service: record.serviceDay ?? record.service,
-    total:
-      Number(record.men || 0) +
-      Number(record.women || 0) +
-      Number(record.youth || 0) +
-      Number(record.children || 0),
-  }));
-  const serviceRecordSamples = {
-    Sunday: { total: 184, date: '2026-10-18' },
-    Monday: { total: 96, date: '2026-10-19' },
-    Wednesday: { total: 132, date: '2026-10-21' },
-    Friday: { total: 108, date: '2026-10-23' },
-  };
-  const serviceRecords = ['Sunday', 'Monday', 'Wednesday', 'Friday'].map(
-    (serviceDay) => {
-      const highest = branchRecords
-        .filter((record) => record.service === serviceDay)
-        .reduce(
-          (currentHighest, record) =>
-            !currentHighest || record.total > currentHighest.total
-              ? record
-              : currentHighest,
-          null,
-        );
-      return {
-        service: serviceDay,
-        ...(highest ?? serviceRecordSamples[serviceDay]),
-        isSample: !highest,
-      };
-    },
-  );
+  const branchRecords = records;
   const weeklyRecords = branchRecords
     .filter((record) => {
       const recordDate = new Date(`${record.date}T12:00:00`);
-      return recordDate >= weekStart && recordDate <= weekEnd;
+      const submittedDate = record.submittedAt ? new Date(record.submittedAt) : null;
+      return (recordDate >= weekStart && recordDate <= weekEnd) ||
+        (submittedDate && submittedDate >= weekStart && submittedDate <= weekEnd);
     })
     .sort((first, second) => first.date.localeCompare(second.date));
-  const latestRecordDate = branchRecords
-    .map((record) => record.date)
-    .sort((first, second) => second.localeCompare(first))[0];
-  const latestWeekStart = latestRecordDate
-    ? getWeekStart(latestRecordDate)
-    : weekStart;
-  const latestWeekEnd = new Date(latestWeekStart);
-  latestWeekEnd.setDate(latestWeekEnd.getDate() + 6);
-  const latestWeekRecords = branchRecords
-    .filter((record) => {
-      const recordDate = new Date(`${record.date}T12:00:00`);
-      return recordDate >= latestWeekStart && recordDate <= latestWeekEnd;
-    })
-    .sort((first, second) => first.date.localeCompare(second.date));
-  const historyRecords = weeklyRecords.length
-    ? weeklyRecords
-    : latestWeekRecords;
-  const historyWeekStart = historyRecords.length
-    ? getWeekStart(historyRecords[0].date)
-    : weekStart;
+  const historyRecords = weeklyRecords;
+  const historyWeekStart = weekStart;
   const historyWeekEnd = new Date(historyWeekStart);
   historyWeekEnd.setDate(historyWeekEnd.getDate() + 6);
   const historyTotal = historyRecords.reduce(
@@ -217,30 +177,35 @@ export function AttendancePage({
     setError('');
   }
 
-  function confirmAttendance() {
+  async function confirmAttendance() {
     const record = {
-      branch: user.branch,
-      date,
-      service,
+      serviceDate: date,
       men: Number(figures.men),
       women: Number(figures.women),
       youth: Number(figures.youth),
       children: Number(figures.children),
-      total: membersTotal,
-      submittedBy: user.name,
-      submittedAt: new Date().toISOString(),
     };
-
-    // TODO: Replace the local state update with the attendance API request.
-    setRecords((current) => [...current, record]);
-    setFigures(emptyAttendance);
-    setShowConfirmation(false);
-    setIsEntryOpen(false);
-    setSuccess({
-      id: Date.now(),
-      message: `${service} attendance was sent for ${formatDate(date)}.`,
-    });
+    setIsSubmitting(true);
     setError('');
+    try {
+      const response = await apiFetch('/api/attendance/branch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not submit attendance.');
+      setRecords((current) => [result.data.record, ...current]);
+      setFigures(emptyAttendance);
+      setShowConfirmation(false);
+      setIsEntryOpen(false);
+      setSuccess({ id: Date.now(), message: `${service} attendance was sent for ${formatDate(date)}.` });
+    } catch (submitError) {
+      setError(submitError.message || 'Could not submit attendance.');
+      setShowConfirmation(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -311,6 +276,9 @@ export function AttendancePage({
             </div>
           </div>
         </div>
+        {error && !isEntryOpen && (
+          <p className='attendance-validation-message' role='alert'>{error}</p>
+        )}
         {isEntryOpen && (
           <div
             className='attendance-modal-backdrop'
@@ -379,10 +347,16 @@ export function AttendancePage({
                     <button
                       className='attendance-send-button'
                       type='button'
+                      disabled={isSubmitting}
+                      aria-busy={isSubmitting}
                       onClick={confirmAttendance}
                     >
-                      <Check size={17} aria-hidden='true' />
-                      Confirm
+                      {isSubmitting ? (
+                        <LoadingSpinner size='small' />
+                      ) : (
+                        <Check size={17} aria-hidden='true' />
+                      )}
+                      {isSubmitting ? 'Sending…' : 'Confirm'}
                     </button>
                   </div>
                 </section>
@@ -490,19 +464,20 @@ export function AttendancePage({
             <span>
               {formatCalendarDate(historyWeekStart)} –{' '}
               {formatCalendarDate(historyWeekEnd)}
-              {historyRecords.some((record) => record.isSample) && (
-                <small className='attendance-history-demo-note'>
-                  Temporary sample data
-                </small>
-              )}
             </span>
           </header>
-          {historyRecords.length ? (
+          {isLoadingRecords ? (
+            <div className='attendance-loading-state' role='status' aria-live='polite'>
+              <LoadingSpinner />
+              <span>Loading attendance history…</span>
+            </div>
+          ) : historyRecords.length ? (
             <>
               <div className='attendance-history-table-wrap'>
                 <table className='attendance-history-table'>
                   <thead>
                     <tr>
+                      <th scope='col'><span className='visually-hidden'>Report</span></th>
                       <th scope='col'>Service Date</th>
                       <th scope='col'>Service Day</th>
                       <th scope='col'>Men</th>
@@ -510,14 +485,17 @@ export function AttendancePage({
                       <th scope='col'>Youth</th>
                       <th scope='col'>Children</th>
                       <th scope='col'>Total</th>
-                      <th scope='col'>Submitted by</th>
-                      <th scope='col'>Recorded</th>
+                      <th scope='col'>Date Recorded</th>
+                      <th scope='col'>Time</th>
                       <th scope='col'>Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {historyRecords.map((record) => (
                       <tr key={`${record.date}-${record.service}`}>
+                        <td className='attendance-history-file-icon'>
+                          <FileText size={16} aria-hidden='true' />
+                        </td>
                         <td>{formatDate(record.date)}</td>
                         <td>{record.service}</td>
                         <td>{record.men}</td>
@@ -527,25 +505,36 @@ export function AttendancePage({
                         <td className='attendance-history-total'>
                           {record.total}
                         </td>
-                        <td>{record.submittedBy || 'Branch media admin'}</td>
                         <td>
                           {record.submittedAt
-                            ? new Date(record.submittedAt).toLocaleString(
+                            ? new Date(record.submittedAt).toLocaleDateString(
                                 'en-NG',
                                 {
                                   day: 'numeric',
-                                  month: 'short',
+                                  month: 'long',
+                                  year: 'numeric',
+                                },
+                              )
+                            : '—'}
+                        </td>
+                        <td>
+                          {record.submittedAt
+                            ? new Date(record.submittedAt).toLocaleTimeString(
+                                'en-NG',
+                                {
                                   hour: 'numeric',
                                   minute: '2-digit',
+                                  second: '2-digit',
+                                  hour12: true,
                                 },
                               )
                             : '—'}
                         </td>
                         <td>
                           <span
-                            className={`attendance-history-status${record.status === 'Delivered' ? ' is-delivered' : ' is-pending'}`}
+                            className={`attendance-history-status${record.status !== 'Pending' ? ' is-delivered' : ' is-pending'}`}
                           >
-                            {record.status === 'Delivered' ? (
+                            {record.status !== 'Pending' ? (
                               <ShieldCheck size={14} aria-hidden='true' />
                             ) : (
                               <Clock3 size={14} aria-hidden='true' />
@@ -570,9 +559,9 @@ export function AttendancePage({
                         <strong>{formatDate(record.date)}</strong>
                       </div>
                       <span
-                        className={`attendance-history-status${record.status === 'Delivered' ? ' is-delivered' : ' is-pending'}`}
+                        className={`attendance-history-status${record.status !== 'Pending' ? ' is-delivered' : ' is-pending'}`}
                       >
-                        {record.status === 'Delivered' ? (
+                        {record.status !== 'Pending' ? (
                           <ShieldCheck size={14} aria-hidden='true' />
                         ) : (
                           <Clock3 size={14} aria-hidden='true' />

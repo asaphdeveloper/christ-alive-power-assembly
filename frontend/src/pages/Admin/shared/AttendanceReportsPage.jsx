@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CheckCircle2,
   ClipboardList,
   SquareExclamationPoint,
   BadgeCheck,
@@ -12,11 +11,11 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../AdminLayout';
 import { Toast } from '../../../components/Toast';
+import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { useAuth } from '../../../auth/useAuth';
 import emptyIllustration from '../../../assets/images/empty.svg';
 import { AdminFilterDropdown } from '../../../components/Admin/shared/AdminFilterDropdown';
-import initialReports from '../../../data/general-overseer-received-reports.json';
-import branches from '../../../data/branches.json';
+import { apiFetch } from '../../../utils/api';
 import './AttendanceReportsPage.css';
 
 const formatDate = (value) =>
@@ -37,10 +36,34 @@ export function AttendanceReportsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [serviceFilter, setServiceFilter] = useState('all');
   const [sortBy, setSortBy] = useState('date-sent');
-  const reports = initialReports;
+  const [reports, setReports] = useState([]);
+  const [branches, setBranches] = useState([]);
+  const [serviceDays, setServiceDays] = useState([]);
+  const [expectedCount, setExpectedCount] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [pageError, setPageError] = useState('');
+  const [isAcknowledging, setIsAcknowledging] = useState(false);
   const [openMenuId, setOpenMenuId] = useState(null);
-  const [acknowledgedReports, setAcknowledgedReports] = useState([]);
   const [acknowledgementToast, setAcknowledgementToast] = useState(null);
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/attendance/reports')
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not load attendance reports.');
+        return result.data;
+      })
+      .then((data) => {
+        if (!active) return;
+        setReports(data.reports);
+        setBranches(data.branches);
+        setServiceDays(data.serviceDays);
+        setExpectedCount(data.expectedCount);
+      })
+      .catch((error) => { if (active) setPageError(error.message || 'Could not load attendance reports.'); })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (openMenuId === null) return undefined;
 
@@ -58,10 +81,6 @@ export function AttendanceReportsPage() {
     document.addEventListener('pointerdown', closeMenuOutside);
     return () => document.removeEventListener('pointerdown', closeMenuOutside);
   }, [openMenuId]);
-  const serviceDays = ['Sunday', 'Monday', 'Wednesday', 'Friday'].filter(
-    (service) => reports.some((report) => report.service === service),
-  );
-
   const filteredReports = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return [...reports]
@@ -82,35 +101,42 @@ export function AttendanceReportsPage() {
       .sort((first, second) =>
         sortBy === 'attendance'
           ? second.total - first.total
-          : new Date(second.submittedAt) - new Date(first.submittedAt),
+          : (second.submittedAt ? new Date(second.submittedAt).getTime() : 0) -
+            (first.submittedAt ? new Date(first.submittedAt).getTime() : 0),
       );
-  }, [branchFilter, query, serviceFilter, sortBy, statusFilter]);
+  }, [branchFilter, query, reports, serviceFilter, sortBy, statusFilter]);
 
   const receivedCount = reports.filter(
-    (report) => report.status === 'Received',
+    (report) => report.isCurrentlyExpected && report.status !== 'Pending',
   ).length;
   const pendingCount = reports.filter(
     (report) => report.status === 'Pending',
   ).length;
-  const expectedCount =
-    branches.length * new Set(reports.map((report) => report.service)).size;
   const receivedProgress = expectedCount
     ? Math.min((receivedCount / expectedCount) * 100, 100)
     : 0;
   const totalAttendance = reports.reduce(
-    (sum, report) => sum + report.total,
+    (sum, report) => sum + (report.isCurrentlyExpected && report.status !== 'Pending' ? report.total : 0),
     0,
   );
 
-  function acknowledgeReport(report) {
-    setAcknowledgedReports((current) =>
-      current.includes(report.id) ? current : [...current, report.id],
-    );
-    setOpenMenuId(null);
-    setAcknowledgementToast({
-      id: Date.now(),
-      message: `${report.branch} ${report.service.toLowerCase()} attendance marked acknowledged on this page.`,
-    });
+  async function acknowledgeReport(report) {
+    setIsAcknowledging(true);
+    setPageError('');
+    try {
+      const response = await apiFetch(`/api/attendance/reports/${report.id}/acknowledge`, { method: 'PATCH' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not acknowledge this report.');
+      setReports((current) => current.map((item) => item.id === report.id
+        ? { ...item, ...result.data.report }
+        : item));
+      setOpenMenuId(null);
+      setAcknowledgementToast({ id: Date.now(), message: `${report.branch} ${report.service.toLowerCase()} attendance acknowledged.` });
+    } catch (error) {
+      setPageError(error.message || 'Could not acknowledge this report.');
+    } finally {
+      setIsAcknowledging(false);
+    }
   }
 
   return (
@@ -243,10 +269,7 @@ export function AttendanceReportsPage() {
                 value={branchFilter}
                 options={[
                   { label: 'All branches', value: 'all' },
-                  ...branches.map((branch) => ({
-                    label: branch.name,
-                    value: branch.name,
-                  })),
+                  ...branches.map(({ name }) => ({ label: name, value: name })),
                 ]}
                 onSelect={setBranchFilter}
               />
@@ -257,6 +280,7 @@ export function AttendanceReportsPage() {
                 options={[
                   { label: 'All statuses', value: 'all' },
                   { label: 'Received', value: 'Received' },
+                  { label: 'Acknowledged', value: 'Acknowledged' },
                   { label: 'Pending', value: 'Pending' },
                 ]}
                 onSelect={setStatusFilter}
@@ -276,7 +300,13 @@ export function AttendanceReportsPage() {
             </div>
           </div>
 
-          <div
+          {pageError && <p className='attendance-reports-error' role='alert'>{pageError}</p>}
+          {isLoading ? (
+            <div className='attendance-reports-loading' role='status' aria-live='polite'>
+              <LoadingSpinner />
+              <span>Loading attendance reports…</span>
+            </div>
+          ) : <div
             className={`attendance-report-cards${filteredReports.length === 0 ? ' is-empty' : ''}`}
             aria-live='polite'
           >
@@ -313,13 +343,16 @@ export function AttendanceReportsPage() {
                           <button
                             type='button'
                             role='menuitem'
-                            disabled={acknowledgedReports.includes(report.id)}
+                            disabled={isAcknowledging}
+                            aria-busy={isAcknowledging}
                             onClick={() => acknowledgeReport(report)}
                           >
-                            <CheckCheck size={15} aria-hidden='true' />
-                            {acknowledgedReports.includes(report.id)
-                              ? 'Acknowledged'
-                              : 'Acknowledge'}
+                            {isAcknowledging ? (
+                              <LoadingSpinner size='small' />
+                            ) : (
+                              <CheckCheck size={15} aria-hidden='true' />
+                            )}
+                            {isAcknowledging ? 'Acknowledging…' : 'Acknowledge'}
                           </button>
                         </div>
                       )}
@@ -411,10 +444,10 @@ export function AttendanceReportsPage() {
             {filteredReports.length === 0 && (
               <div className='attendance-reports-empty'>
                 <img src={emptyIllustration} alt='' aria-hidden='true' />
-                <h2>No attendance report sent yet</h2>
+                <h2>No reports for the currently due service days</h2>
               </div>
             )}
-          </div>
+          </div>}
         </section>
       </section>
     </AdminLayout>

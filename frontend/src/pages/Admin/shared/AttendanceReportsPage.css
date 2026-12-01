@@ -136,6 +136,16 @@
   row-gap: 16px;
 }
 
+.attendance-reports-loading {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #758179;
+  font-size: 13px;
+}
+
 .attendance-reports-toolbar {
   display: flex;
   align-items: center;
@@ -2844,9 +2854,6 @@
 .attendance-report-demographics dt { grid-column: 1; }
 .attendance-report-demographics dd:first-of-type { grid-column: 2; }
 .attendance-report-demographics dd.attendance-report-demographics-percent { grid-column: 3; }
-  font-size: 12px;
-  text-transform: uppercase;
-}
 
 .attendance-report-demographics dd {
   margin: 0;
