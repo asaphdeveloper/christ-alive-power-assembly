@@ -39,23 +39,6 @@
     0 0 0 70px rgba(8, 127, 91, 0.02);
 }
 
-.login-brand {
-  position: absolute;
-  z-index: 1;
-  top: 28px;
-  left: 34px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.login-brand img {
-  display: block;
-  width: 148px;
-  max-height: 52px;
-  object-fit: contain;
-  object-position: left center;
-}
-
 .login-card {
   z-index: 1;
   width: min(100%, 440px);
@@ -279,16 +262,6 @@
 @media (max-width: 520px) {
   .login-page {
     padding: 86px 18px 78px;
-  }
-
-  .login-brand {
-    top: 22px;
-    left: 20px;
-  }
-
-  .login-brand img {
-    width: 128px;
-    max-height: 44px;
   }
 
   .login-card {

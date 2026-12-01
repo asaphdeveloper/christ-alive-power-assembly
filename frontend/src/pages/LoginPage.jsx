@@ -65,14 +65,6 @@ export function LoginPage() {
 
   return (
     <main className='login-page' id='main-content'>
-      <a
-        className='login-brand'
-        href='/'
-        aria-label='Christ Alive Power Assembly home'
-      >
-        <img src={logo} alt='Christ Alive Power Assembly' />
-      </a>
-
       <section className='login-card' aria-labelledby='login-title'>
         <div className='login-logo-wrap'>
           <img src={logo} alt='' />
