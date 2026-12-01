@@ -146,6 +146,12 @@
   background: var(--attendance-primary-hover);
 }
 
+.attendance-record-button:disabled {
+  border-color: #b8c9bf;
+  background: #b8c9bf;
+  cursor: not-allowed;
+}
+
 .attendance-modal-backdrop {
   position: fixed;
   z-index: 120;
@@ -770,6 +776,11 @@
   text-align: right;
 }
 
+.attendance-history-table th:nth-child(8),
+.attendance-history-table td:nth-child(8) {
+  padding-right: 44px;
+}
+
 .attendance-history-table td:first-child {
   width: 36px;
   padding-right: 0;
@@ -792,7 +803,7 @@
 }
 
 .attendance-history-table tbody tr:last-child td {
-  border-bottom: 0;
+  border-bottom: 1px solid #edf1ee;
 }
 
 .attendance-history-total {
@@ -843,6 +854,11 @@
   gap: 12px;
   color: var(--attendance-muted);
   font-size: 13px;
+}
+
+.attendance-stats-loading,
+.attendance-stats-error {
+  grid-column: 1 / -1;
 }
 
 .attendance-history-empty img {

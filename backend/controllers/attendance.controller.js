@@ -15,7 +15,7 @@ const addDays = (date, days) => {
 const dateWeekday = (date) => new Date(`${date}T12:00:00.000Z`).getUTCDay();
 const startOfCurrentWeek = (today) => {
   const weekday = dateWeekday(today);
-  return addDays(today, -((weekday + 6) % 7));
+  return addDays(today, -weekday);
 };
 const expectedDates = (today) => {
   const start = startOfCurrentWeek(today);
@@ -75,6 +75,19 @@ export const submitBranchAttendance = async (req, res, next) => {
     }
     if (serviceDate > getNigeriaDate()) {
       return next(new AppError('A future service date cannot be submitted', 400));
+    }
+    const today = getNigeriaDate();
+    const weekStart = startOfCurrentWeek(today);
+    if (serviceDate < weekStart) {
+      return next(new AppError('Attendance can only be submitted for services in the current Sunday-to-Saturday week', 400));
+    }
+    const nextWeekStart = addDays(weekStart, 7);
+    const recordedThisWeek = await Attendance.countDocuments({
+      branch: req.admin.branch._id,
+      serviceDate: { $gte: weekStart, $lt: nextWeekStart },
+    });
+    if (recordedThisWeek >= SERVICE_DAYS.length) {
+      return next(new AppError('All scheduled attendance reports for this week have already been recorded', 409));
     }
     const counts = { men, women, youth, children };
     for (const [group, value] of Object.entries(counts)) {

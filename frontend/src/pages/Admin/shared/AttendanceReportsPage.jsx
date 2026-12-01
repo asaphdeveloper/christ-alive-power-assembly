@@ -34,7 +34,7 @@ export function AttendanceReportsPage() {
   const [query, setQuery] = useState('');
   const [branchFilter, setBranchFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [serviceFilter, setServiceFilter] = useState('all');
+  const [serviceFilter, setServiceFilter] = useState('Sunday');
   const [sortBy, setSortBy] = useState('date-sent');
   const [reports, setReports] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -90,9 +90,7 @@ export function AttendanceReportsPage() {
       .filter((report) =>
         statusFilter === 'all' ? true : report.status === statusFilter,
       )
-      .filter((report) =>
-        serviceFilter === 'all' ? true : report.service === serviceFilter,
-      )
+      .filter((report) => report.service === serviceFilter)
       .filter((report) =>
         `${report.branch} ${report.service} ${report.submittedBy}`
           .toLowerCase()
@@ -228,28 +226,19 @@ export function AttendanceReportsPage() {
                 className='attendance-report-service-tabs'
                 aria-label='Filter reports by service day'
               >
-                {[
-                  { label: 'All', value: 'all' },
-                  ...serviceDays.map((service) => ({
-                    label: {
-                      Sunday: 'Sun',
-                      Monday: 'Mon',
-                      Wednesday: 'Wed',
-                      Friday: 'Fri',
-                    }[service],
-                    value: service,
-                  })),
-                ].map((tab) => (
-                  <button
-                    key={tab.value}
-                    type='button'
-                    className={`attendance-report-service-tab${serviceFilter === tab.value ? ' is-active' : ''}`}
-                    aria-pressed={serviceFilter === tab.value}
-                    onClick={() => setServiceFilter(tab.value)}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
+                {['Sunday', 'Monday', 'Wednesday', 'Friday']
+                  .filter((service) => serviceDays.includes(service))
+                  .map((service) => (
+                    <button
+                      key={service}
+                      type='button'
+                      className={`attendance-report-service-tab${serviceFilter === service ? ' is-active' : ''}`}
+                      aria-pressed={serviceFilter === service}
+                      onClick={() => setServiceFilter(service)}
+                    >
+                      {{ Sunday: 'Sun', Monday: 'Mon', Wednesday: 'Wed', Friday: 'Fri' }[service]}
+                    </button>
+                  ))}
               </div>
             </div>
             <div className='attendance-reports-filters'>

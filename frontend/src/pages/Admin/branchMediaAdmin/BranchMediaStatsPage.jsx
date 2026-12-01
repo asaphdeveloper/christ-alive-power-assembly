@@ -52,35 +52,36 @@ export function BranchMediaStatsPage() {
 
   return (
     <AdminLayout workspace='branch-media-admin' pageTitle='Statistic'>
-      <section className='attendance-page' aria-labelledby='attendance-stats-title'>
+      <section className='attendance-page' aria-labelledby='attendance-stats-title' aria-busy={isLoading}>
         <header className='attendance-page-heading'>
           <h1 id='attendance-stats-title'>Attendance Statistic</h1>
-          <span>Highest recorded attendance for each service day.</span>
         </header>
-        {error && <p role='alert'>{error}</p>}
-        {isLoading && (
-          <div className='attendance-loading-state' role='status' aria-live='polite'>
+        {error ? (
+          <p className='attendance-stats-error' role='alert'>{error}</p>
+        ) : isLoading ? (
+          <div className='attendance-loading-state attendance-stats-loading' role='status' aria-live='polite'>
             <LoadingSpinner />
             <span>Loading attendance statistics…</span>
           </div>
+        ) : (
+          <section
+            className='attendance-record-summary attendance-stats-summary'
+            aria-label='Highest attendance by service day'
+          >
+            {serviceRecords.map((record) => (
+              <article className='attendance-stat-card' key={record.service}>
+                <span className='attendance-stat-icon'>
+                  <Trophy size={18} aria-hidden='true' />
+                </span>
+                <div>
+                  <p>Highest {record.service} Attendance</p>
+                  <strong>{record.total.toLocaleString()}</strong>
+                  <span>{record.serviceDate ? `Record set · ${formatDate(record.serviceDate)}` : 'No records yet'}</span>
+                </div>
+              </article>
+            ))}
+          </section>
         )}
-        <section
-          className='attendance-record-summary attendance-stats-summary'
-          aria-label='Highest attendance by service day'
-        >
-          {serviceRecords.map((record) => (
-            <article className='attendance-stat-card' key={record.service}>
-              <span className='attendance-stat-icon'>
-                <Trophy size={18} aria-hidden='true' />
-              </span>
-              <div>
-                <p>Highest {record.service} Attendance</p>
-                <strong>{record.total.toLocaleString()}</strong>
-                <span>{record.serviceDate ? `Record set · ${formatDate(record.serviceDate)}` : 'No records yet'}</span>
-              </div>
-            </article>
-          ))}
-        </section>
       </section>
     </AdminLayout>
   );

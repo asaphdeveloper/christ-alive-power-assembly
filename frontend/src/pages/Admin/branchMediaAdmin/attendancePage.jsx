@@ -53,7 +53,7 @@ function getService(date) {
 function getWeekStart(dateString) {
   const date = new Date(`${dateString}T12:00:00`);
   const day = date.getDay();
-  date.setDate(date.getDate() - (day === 0 ? 6 : day - 1));
+  date.setDate(date.getDate() - day);
   date.setHours(0, 0, 0, 0);
   return date;
 }
@@ -122,6 +122,12 @@ export function AttendancePage({
   weekEnd.setDate(weekEnd.getDate() + 6);
   weekEnd.setHours(23, 59, 59, 999);
   const branchRecords = records;
+  const currentWeekRecords = branchRecords.filter((record) => {
+    const recordDate = new Date(`${record.date}T12:00:00`);
+    return recordDate >= weekStart && recordDate <= weekEnd;
+  });
+  const recordedServiceDates = new Set(currentWeekRecords.map((record) => record.date));
+  const isWeekComplete = recordedServiceDates.size >= expectedWeeklyServices;
   const weeklyRecords = branchRecords
     .filter((record) => {
       const recordDate = new Date(`${record.date}T12:00:00`);
@@ -134,12 +140,12 @@ export function AttendancePage({
   const historyWeekStart = weekStart;
   const historyWeekEnd = new Date(historyWeekStart);
   historyWeekEnd.setDate(historyWeekEnd.getDate() + 6);
-  const historyTotal = historyRecords.reduce(
+  const historyTotal = currentWeekRecords.reduce(
     (sum, record) => sum + record.total,
     0,
   );
   const attendanceRatio = Math.min(
-    Math.round((historyRecords.length / expectedWeeklyServices) * 100),
+    Math.round((recordedServiceDates.size / expectedWeeklyServices) * 100),
     100,
   );
 
@@ -152,6 +158,10 @@ export function AttendancePage({
 
   function reviewAttendance(event) {
     event.preventDefault();
+    if (isWeekComplete) {
+      setError('All scheduled attendance reports for this week have already been recorded.');
+      return;
+    }
     if (!service) {
       setError(
         'No service on this day. Choose Sunday, Monday, Wednesday or Friday.',
@@ -178,6 +188,11 @@ export function AttendancePage({
   }
 
   async function confirmAttendance() {
+    if (isWeekComplete) {
+      setError('All scheduled attendance reports for this week have already been recorded.');
+      setShowConfirmation(false);
+      return;
+    }
     const record = {
       serviceDate: date,
       men: Number(figures.men),
@@ -223,14 +238,22 @@ export function AttendancePage({
           <button
             className='attendance-record-button'
             type='button'
+            disabled={isLoadingRecords || isWeekComplete}
+            aria-busy={isLoadingRecords}
             onClick={() => {
               setIsEntryOpen(true);
               setShowConfirmation(false);
               setError('');
             }}
           >
-            <Plus size={17} aria-hidden='true' />
-            Record attendance
+            {isLoadingRecords ? (
+              <LoadingSpinner size='small' />
+            ) : isWeekComplete ? (
+              <ShieldCheck size={17} aria-hidden='true' />
+            ) : (
+              <Plus size={17} aria-hidden='true' />
+            )}
+            {isLoadingRecords ? 'Loading…' : isWeekComplete ? 'Week complete' : 'Record attendance'}
           </button>
         </header>
         <div className='attendance-history-overview attendance-history-overview-standalone'>
@@ -238,7 +261,7 @@ export function AttendancePage({
             <span className='attendance-history-overview-label'>
               Services recorded
             </span>
-            <strong>{historyRecords.length.toLocaleString()}</strong>
+            <strong>{recordedServiceDates.size.toLocaleString()}</strong>
             <small>this week</small>
           </div>
           <div className='attendance-history-overview-card is-total'>
@@ -268,7 +291,7 @@ export function AttendancePage({
             </div>
             <div className='attendance-history-ratio-copy'>
               <strong>
-                {historyRecords.length} <span>/ {expectedWeeklyServices}</span>
+                {recordedServiceDates.size} <span>/ {expectedWeeklyServices}</span>
               </strong>
               <small className='attendance-history-overview-label'>
                 Expected services recorded
@@ -441,7 +464,7 @@ export function AttendancePage({
                   <button
                     className='attendance-send-button'
                     type='submit'
-                    disabled={!service || alreadySent}
+                    disabled={!service || alreadySent || isWeekComplete}
                   >
                     <Check size={17} aria-hidden='true' />
                     Send attendance

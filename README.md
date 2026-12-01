@@ -63,10 +63,3 @@ When I record an attendance and send, if there is an existing attendance for tha
 What does “pending” mean? Is a report pending because a branch has not submitted its expected service report, or because a submitted report is awaiting review? Those are different states and produce different lists and summary counts.
 
 every branch be expected to report for each service day listed in the app, or does each branch have its own service schedule?
-
-in attendance statistic page:
-remove attendance-page-heading span
-
-attendace statistic loding seems wrong find the issue and fix it
-
-make sure no attendance is recorded when all expected attendance for the week are recorded
