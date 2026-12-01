@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MapPin,
   MapPinned,
+  ChartNoAxesCombined,
   Settings,
   Users,
 } from 'lucide-react';
@@ -51,6 +52,11 @@ const branchMediaAdminNavItems = [
     label: 'Attendance',
     to: '/admin/branch-media-admin/attendance',
     icon: ClipboardCheck,
+  },
+  {
+    label: 'Statistic',
+    to: '/admin/branch-media-admin/stats',
+    icon: ChartNoAxesCombined,
   },
   { label: 'Public website', to: '/', icon: ExternalLink },
 ];

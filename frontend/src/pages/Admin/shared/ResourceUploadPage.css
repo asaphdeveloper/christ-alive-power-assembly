@@ -110,6 +110,16 @@
   min-width: 0;
   gap: 7px;
 }
+.branch-media-hymn-status-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.branch-media-hymn-status-field > span {
+  color: #5f6c64;
+  font-size: 12px;
+  font-weight: 600;
+}
 .branch-media-hymn-editor input {
   width: 100%;
   min-height: 40px;

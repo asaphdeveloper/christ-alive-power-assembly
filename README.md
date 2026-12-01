@@ -48,7 +48,7 @@ what happens when i delete a branch
 
 when a new record is set send notification to the specific branch admin, hedquater admin, developer and headquater admin
 
-when a branch sends its attendance the headquater media admin should receive a notification about it.
+when a branch sends its attendance the headquater media admin and general overseer should receive a new notification about it.
 
 remove visitors attendance-count-field
 
@@ -56,4 +56,6 @@ add loading spinner to send attendance button
 
 i want to fully implement the ability for the logged in branch media admin to send the attendance and the headquater media admin and also the general overseer shoould be able to see the sent attendance reocord.
 
-i want an exclamation icon in the middle of attendance-report-card-banner is-pending
+headquater should be able to record attendance
+
+When I record an attendance and send, if there is an existing attendance for that service/day that already exists, the attendance should not be recorded.

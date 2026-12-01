@@ -26,17 +26,6 @@ const formatDate = (value) =>
     year: 'numeric',
   });
 
-const formatSubmittedAt = (value) =>
-  `${new Date(value).toLocaleDateString('en-NG', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })}, ${new Date(value).toLocaleTimeString('en-NG', {
-    hour: 'numeric',
-    minute: '2-digit',
-    hour12: true,
-  })}`;
-
 export function AttendanceReportsPage() {
   const { admin } = useAuth();
   const workspace =
@@ -347,15 +336,17 @@ export function AttendanceReportsPage() {
                   </h3>
                 </div>
                 <div className='attendance-report-card-copy'>
-                  {report.status !== 'Pending' && (
+                  {report.status === 'Pending' ? (
+                    <span
+                      className='attendance-report-card-pending-icon'
+                      aria-label='Pending report'
+                    >
+                      <SquareExclamationPoint size={26} aria-hidden='true' />
+                    </span>
+                  ) : (
                     <span className='attendance-report-service'>
                       {report.service.toUpperCase()} SERVICE
                     </span>
-                  )}
-                  {report.status !== 'Pending' && (
-                    <p className='attendance-report-card-date'>
-                      Service date · {formatDate(report.date)}
-                    </p>
                   )}
 
                   {report.status !== 'Pending' && (
@@ -368,31 +359,30 @@ export function AttendanceReportsPage() {
                 {report.status !== 'Pending' && (
                   <div className='attendance-report-card-attendance'>
                     <dl className='attendance-report-demographics'>
-                      <div>
-                        <dt>Men</dt>
-                        <dd>{report.men}</dd>
-                      </div>
-                      <div>
-                        <dt>Women</dt>
-                        <dd>{report.women}</dd>
-                      </div>
-                      <div>
-                        <dt>Youth</dt>
-                        <dd>{report.youth}</dd>
-                      </div>
-                      <div>
-                        <dt>Children</dt>
-                        <dd>{report.children}</dd>
-                      </div>
+                      {[
+                        { label: 'Men', value: report.men, color: 'green' },
+                        { label: 'Women', value: report.women, color: 'amber' },
+                        { label: 'Youth', value: report.youth, color: 'blue' },
+                        {
+                          label: 'Children',
+                          value: report.children,
+                          color: 'gray',
+                        },
+                      ].map(({ label, value, color }) => (
+                        <div className={`is-${color}`} key={label}>
+                          <dt>
+                            <span aria-hidden='true' />
+                            {label}
+                          </dt>
+                          <dd>{value}</dd>
+                          <dd className='attendance-report-demographics-percent'>
+                            {report.total > 0
+                              ? `${Math.round((value / report.total) * 100)}%`
+                              : '0%'}
+                          </dd>
+                        </div>
+                      ))}
                     </dl>
-                  </div>
-                )}
-                {report.status !== 'Pending' && (
-                  <div className='attendance-report-card-received'>
-                    <span>
-                      <strong>Received</strong>
-                      {formatSubmittedAt(report.submittedAt)}
-                    </span>
                   </div>
                 )}
                 <footer className='attendance-report-card-meta'>
@@ -401,9 +391,8 @@ export function AttendanceReportsPage() {
                       {report.service.toUpperCase()} SERVICE
                     </span>
                   ) : (
-                    <span>
-                      <strong>Submitted by</strong>
-                      {report.submittedBy}
+                    <span className='attendance-report-card-date'>
+                      Service date · {formatDate(report.date)}
                     </span>
                   )}
                   <span

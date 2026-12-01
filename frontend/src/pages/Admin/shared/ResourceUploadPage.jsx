@@ -720,15 +720,19 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                         required
                       />
                     </label>
-                    <p
-                      className={`branch-media-hymn-status${isHymnPublished ? ' is-published' : ''}`}
-                      role='status'
-                      aria-live='polite'
-                    >
-                      {isHymnPublished
-                        ? 'Hymn up to date'
-                        : 'The saved hymn has not been published to the public website yet.'}
-                    </p>
+                    <div className='branch-media-hymn-status-field'>
+                      <span id='branch-media-hymn-status-label'>Hymn Status</span>
+                      <p
+                        id='branch-media-hymn-status'
+                        className={`branch-media-hymn-status${isHymnPublished ? ' is-published' : ''}`}
+                        role='status'
+                        aria-live='polite'
+                      >
+                        {isHymnPublished
+                          ? 'Hymn up to date'
+                          : 'The saved hymn has not been published to the public website yet.'}
+                      </p>
+                    </div>
                   </div>
                   <textarea
                     value={hymnLyrics}

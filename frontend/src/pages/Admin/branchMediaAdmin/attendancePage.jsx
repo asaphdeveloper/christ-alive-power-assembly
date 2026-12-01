@@ -6,7 +6,6 @@ import {
   Clock3,
   Mars,
   Plus,
-  Trophy,
   ShieldCheck,
   UsersRound,
   Venus,
@@ -15,6 +14,7 @@ import {
 import { AdminLayout } from '../AdminLayout';
 import { Toast } from '../../../components/Toast';
 import attendanceHistory from '../../../data/attendance-history.json';
+import emptyIllustration from '../../../assets/images/empty.svg';
 import './attendancePage.css';
 
 const attendanceGroups = [
@@ -30,6 +30,8 @@ const emptyAttendance = {
   youth: '',
   children: '',
 };
+
+const expectedWeeklyServices = 4;
 
 function getToday() {
   const now = new Date();
@@ -105,18 +107,21 @@ export function AttendancePage({
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 6);
   weekEnd.setHours(23, 59, 59, 999);
-  const branchRecords = [...attendanceHistory, ...records]
-    .filter((record) => record.branch === user.branch)
-    .map((record) => ({
-      ...record,
-      date: record.serviceDate ?? record.date,
-      service: record.serviceDay ?? record.service,
-      total:
-        Number(record.men || 0) +
-        Number(record.women || 0) +
-        Number(record.youth || 0) +
-        Number(record.children || 0),
-    }));
+  const branchRecords = [
+    ...attendanceHistory
+      .filter((record) => record.branch === user.branch)
+      .map((record) => ({ ...record, isSample: true })),
+    ...records.filter((record) => record.branch === user.branch),
+  ].map((record) => ({
+    ...record,
+    date: record.serviceDate ?? record.date,
+    service: record.serviceDay ?? record.service,
+    total:
+      Number(record.men || 0) +
+      Number(record.women || 0) +
+      Number(record.youth || 0) +
+      Number(record.children || 0),
+  }));
   const serviceRecordSamples = {
     Sunday: { total: 184, date: '2026-10-18' },
     Monday: { total: 96, date: '2026-10-19' },
@@ -147,6 +152,36 @@ export function AttendancePage({
       return recordDate >= weekStart && recordDate <= weekEnd;
     })
     .sort((first, second) => first.date.localeCompare(second.date));
+  const latestRecordDate = branchRecords
+    .map((record) => record.date)
+    .sort((first, second) => second.localeCompare(first))[0];
+  const latestWeekStart = latestRecordDate
+    ? getWeekStart(latestRecordDate)
+    : weekStart;
+  const latestWeekEnd = new Date(latestWeekStart);
+  latestWeekEnd.setDate(latestWeekEnd.getDate() + 6);
+  const latestWeekRecords = branchRecords
+    .filter((record) => {
+      const recordDate = new Date(`${record.date}T12:00:00`);
+      return recordDate >= latestWeekStart && recordDate <= latestWeekEnd;
+    })
+    .sort((first, second) => first.date.localeCompare(second.date));
+  const historyRecords = weeklyRecords.length
+    ? weeklyRecords
+    : latestWeekRecords;
+  const historyWeekStart = historyRecords.length
+    ? getWeekStart(historyRecords[0].date)
+    : weekStart;
+  const historyWeekEnd = new Date(historyWeekStart);
+  historyWeekEnd.setDate(historyWeekEnd.getDate() + 6);
+  const historyTotal = historyRecords.reduce(
+    (sum, record) => sum + record.total,
+    0,
+  );
+  const attendanceRatio = Math.min(
+    Math.round((historyRecords.length / expectedWeeklyServices) * 100),
+    100,
+  );
 
   function changeFigure(event) {
     const { name, value } = event.target;
@@ -220,35 +255,6 @@ export function AttendancePage({
           aria-labelledby='attendance-page-title'
         >
           <h1 id='attendance-page-title'>Branch Attendance</h1>
-          <span>
-            Record and review weekly service attendance for {user.branch}.
-          </span>
-        </header>
-        <section
-          className='attendance-record-summary'
-          aria-label='Highest attendance by service day'
-        >
-          {serviceRecords.map((record) => (
-            <article className='attendance-stat-card' key={record.service}>
-              <span className='attendance-stat-icon'>
-                <Trophy size={18} aria-hidden='true' />
-              </span>
-              <div>
-                <p>Highest attendance {record.service}</p>
-                <strong>{record.total.toLocaleString()}</strong>
-                <span>
-                  {record.isSample ? 'Temporary sample · ' : 'Record set '}
-                  {formatDate(record.date, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                </span>
-              </div>
-            </article>
-          ))}
-        </section>
-        <div className='attendance-entry-launch'>
           <button
             className='attendance-record-button'
             type='button'
@@ -261,6 +267,49 @@ export function AttendancePage({
             <Plus size={17} aria-hidden='true' />
             Record attendance
           </button>
+        </header>
+        <div className='attendance-history-overview attendance-history-overview-standalone'>
+          <div className='attendance-history-overview-card is-count'>
+            <span className='attendance-history-overview-label'>
+              Services recorded
+            </span>
+            <strong>{historyRecords.length.toLocaleString()}</strong>
+            <small>this week</small>
+          </div>
+          <div className='attendance-history-overview-card is-total'>
+            <span className='attendance-history-overview-label'>
+              Total attendance
+            </span>
+            <strong>{historyTotal.toLocaleString()}</strong>
+            <small>across recorded services</small>
+          </div>
+          <div className='attendance-history-overview-card is-branch'>
+            <span className='attendance-history-overview-label'>Branch</span>
+            <strong>{historyRecords[0]?.branch ?? user.branch}</strong>
+            <small>attendance reporting</small>
+          </div>
+          <div className='attendance-history-overview-card is-ratio'>
+            <div
+              className='attendance-history-ratio-ring'
+              style={{ '--attendance-ratio': `${attendanceRatio}%` }}
+              role='img'
+              aria-label={`${attendanceRatio}% of expected weekly services recorded`}
+            >
+              <span>
+                {attendanceRatio}
+                <small>%</small>
+              </span>
+              <small>recorded</small>
+            </div>
+            <div className='attendance-history-ratio-copy'>
+              <strong>
+                {historyRecords.length} <span>/ {expectedWeeklyServices}</span>
+              </strong>
+              <small className='attendance-history-overview-label'>
+                Expected services recorded
+              </small>
+            </div>
+          </div>
         </div>
         {isEntryOpen && (
           <div
@@ -436,60 +485,127 @@ export function AttendancePage({
           <header>
             <div>
               <p>WEEKLY HISTORY</p>
-              {/* <h2 id='attendance-history-title'>This week</h2> */}
+              <h2 id='attendance-history-title'>Recorded attendance</h2>
             </div>
             <span>
-              {formatCalendarDate(weekStart)} – {formatCalendarDate(weekEnd)}
+              {formatCalendarDate(historyWeekStart)} –{' '}
+              {formatCalendarDate(historyWeekEnd)}
+              {historyRecords.some((record) => record.isSample) && (
+                <small className='attendance-history-demo-note'>
+                  Temporary sample data
+                </small>
+              )}
             </span>
           </header>
-          {weeklyRecords.length ? (
-            <div className='attendance-history-table-wrap'>
-              <table className='attendance-history-table'>
-                <thead>
-                  <tr>
-                    <th scope='col'>Service Date</th>
-                    <th scope='col'>Service Day</th>
-                    <th scope='col'>Men</th>
-                    <th scope='col'>Women</th>
-                    <th scope='col'>Youth</th>
-                    <th scope='col'>Children</th>
-                    <th scope='col'>Total</th>
-                    <th scope='col'>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {weeklyRecords.map((record) => (
-                    <tr key={`${record.date}-${record.service}`}>
-                      <td>{formatDate(record.date)}</td>
-                      <td>{record.service}</td>
-                      <td>{record.men}</td>
-                      <td>{record.women}</td>
-                      <td>{record.youth}</td>
-                      <td>{record.children}</td>
-                      <td className='attendance-history-total'>
-                        {record.total}
-                      </td>
-                      <td>
-                        <span
-                          className={`attendance-history-status${record.status === 'Delivered' ? ' is-delivered' : ' is-pending'}`}
-                        >
-                          {record.status === 'Delivered' ? (
-                            <ShieldCheck size={14} aria-hidden='true' />
-                          ) : (
-                            <Clock3 size={14} aria-hidden='true' />
-                          )}
-                          {record.status}
-                        </span>
-                      </td>
+          {historyRecords.length ? (
+            <>
+              <div className='attendance-history-table-wrap'>
+                <table className='attendance-history-table'>
+                  <thead>
+                    <tr>
+                      <th scope='col'>Service Date</th>
+                      <th scope='col'>Service Day</th>
+                      <th scope='col'>Men</th>
+                      <th scope='col'>Women</th>
+                      <th scope='col'>Youth</th>
+                      <th scope='col'>Children</th>
+                      <th scope='col'>Total</th>
+                      <th scope='col'>Submitted by</th>
+                      <th scope='col'>Recorded</th>
+                      <th scope='col'>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {historyRecords.map((record) => (
+                      <tr key={`${record.date}-${record.service}`}>
+                        <td>{formatDate(record.date)}</td>
+                        <td>{record.service}</td>
+                        <td>{record.men}</td>
+                        <td>{record.women}</td>
+                        <td>{record.youth}</td>
+                        <td>{record.children}</td>
+                        <td className='attendance-history-total'>
+                          {record.total}
+                        </td>
+                        <td>{record.submittedBy || 'Branch media admin'}</td>
+                        <td>
+                          {record.submittedAt
+                            ? new Date(record.submittedAt).toLocaleString(
+                                'en-NG',
+                                {
+                                  day: 'numeric',
+                                  month: 'short',
+                                  hour: 'numeric',
+                                  minute: '2-digit',
+                                },
+                              )
+                            : '—'}
+                        </td>
+                        <td>
+                          <span
+                            className={`attendance-history-status${record.status === 'Delivered' ? ' is-delivered' : ' is-pending'}`}
+                          >
+                            {record.status === 'Delivered' ? (
+                              <ShieldCheck size={14} aria-hidden='true' />
+                            ) : (
+                              <Clock3 size={14} aria-hidden='true' />
+                            )}
+                            {record.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className='attendance-history-cards'>
+                {historyRecords.map((record) => (
+                  <article
+                    className='attendance-history-card'
+                    key={`card-${record.date}-${record.service}`}
+                  >
+                    <header>
+                      <div>
+                        <span>{record.service} service</span>
+                        <strong>{formatDate(record.date)}</strong>
+                      </div>
+                      <span
+                        className={`attendance-history-status${record.status === 'Delivered' ? ' is-delivered' : ' is-pending'}`}
+                      >
+                        {record.status === 'Delivered' ? (
+                          <ShieldCheck size={14} aria-hidden='true' />
+                        ) : (
+                          <Clock3 size={14} aria-hidden='true' />
+                        )}
+                        {record.status}
+                      </span>
+                    </header>
+                    <dl>
+                      {attendanceGroups.map(({ key, label }) => (
+                        <div key={key}>
+                          <dt>{label}</dt>
+                          <dd>{record[key]}</dd>
+                        </div>
+                      ))}
+                      <div className='attendance-history-card-total'>
+                        <dt>Total attendance</dt>
+                        <dd>{record.total}</dd>
+                      </div>
+                    </dl>
+                    <footer>
+                      <span>{record.branch}</span>
+                      <span>{record.submittedBy || 'Branch media admin'}</span>
+                    </footer>
+                  </article>
+                ))}
+              </div>
+            </>
           ) : (
-            <p className='attendance-history-empty'>
-              No attendance records for your branch this week.
-            </p>
+            <div className='attendance-history-empty'>
+              <img src={emptyIllustration} alt='' aria-hidden='true' />
+              <h3>No attendance records yet</h3>
+              <p>Recorded service attendance will appear here.</p>
+            </div>
           )}
         </section>
       </section>
