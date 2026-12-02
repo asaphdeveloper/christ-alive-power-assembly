@@ -123,6 +123,18 @@ export const submitBranchAttendance = async (req, res, next) => {
   }
 };
 
+export const deleteBranchAttendance = async (req, res, next) => {
+  try {
+    const result = await Attendance.deleteMany({ branch: req.admin.branch });
+    res.status(200).json({
+      status: 'success',
+      data: { deletedCount: result.deletedCount },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getAttendanceReports = async (req, res, next) => {
   try {
     const today = getNigeriaDate();

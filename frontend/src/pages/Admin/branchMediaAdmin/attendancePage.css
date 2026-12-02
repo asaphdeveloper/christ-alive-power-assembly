@@ -39,9 +39,16 @@
   letter-spacing: -0.03em;
 }
 
-.attendance-page-heading .attendance-record-button {
+.attendance-page-heading .attendance-heading-actions {
   grid-column: 2;
   grid-row: 1 / span 2;
+}
+
+.attendance-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .attendance-record-summary {
@@ -152,6 +159,28 @@
   cursor: not-allowed;
 }
 
+.admin-shell .attendance-clear-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #c94747;
+  border-radius: 8px;
+  background: #fff;
+  color: #b53b3b;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-shell .attendance-clear-button:disabled {
+  border-color: #d8bcbc;
+  color: #ad9696;
+  cursor: not-allowed;
+}
+
 .attendance-modal-backdrop {
   position: fixed;
   z-index: 120;
@@ -168,6 +197,59 @@
   max-height: min(90svh, 820px);
   overflow-y: auto;
   box-shadow: 0 24px 70px rgba(17, 34, 24, 0.22);
+}
+
+.attendance-clear-confirmation-panel {
+  width: min(100%, 440px);
+  padding: 24px;
+  border: 1px solid var(--attendance-border);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 24px 70px rgba(17, 34, 24, 0.22);
+}
+
+.attendance-clear-confirmation-panel .attendance-entry-title {
+  margin-bottom: 16px;
+}
+
+.attendance-clear-confirmation-panel h2 {
+  margin: 0;
+  color: var(--attendance-ink);
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.attendance-clear-description {
+  margin: 0 0 20px;
+  color: var(--attendance-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.attendance-clear-confirmation-panel .attendance-confirmation-actions {
+  margin-top: 0;
+}
+
+.admin-shell .attendance-clear-confirm-button {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #b53b3b;
+  border-radius: 8px;
+  background: #b53b3b;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-shell .attendance-clear-confirm-button:disabled {
+  border-color: #c99797;
+  background: #c99797;
+  cursor: not-allowed;
 }
 
 .attendance-entry-title {
@@ -284,13 +366,14 @@
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-top: 17px;
+  font-size: 14px;
 }
 
 .attendance-confirmation-actions .attendance-send-button {
   margin-top: 0;
 }
 
-.attendance-edit-button {
+.admin-shell .attendance-confirmation-actions .attendance-edit-button {
   min-height: 50px;
   border: 1px solid #dce5df;
   border-radius: 8px;
@@ -495,7 +578,7 @@
   color: #9b3b45;
 }
 
-.attendance-send-button {
+.admin-shell .attendance-send-button {
   display: flex;
   width: 100%;
   min-height: 50px;
@@ -508,7 +591,7 @@
   background: var(--attendance-primary);
   color: #fff;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -909,7 +992,7 @@
     row-gap: 8px;
   }
 
-  .attendance-page-heading .attendance-record-button {
+  .attendance-page-heading .attendance-heading-actions {
     grid-column: 1;
     grid-row: auto;
     justify-self: start;

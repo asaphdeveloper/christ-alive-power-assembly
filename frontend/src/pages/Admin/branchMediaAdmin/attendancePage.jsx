@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Baby,
   CalendarDays,
-  Check,
   FileText,
   Clock3,
   Mars,
   Plus,
   ShieldCheck,
+  Trash2,
   UsersRound,
   Venus,
   X,
@@ -70,7 +70,7 @@ function formatDate(
 
 function formatCalendarDate(
   date,
-  options = { day: 'numeric', month: 'short' },
+  options = { day: 'numeric', month: 'long', year: 'numeric' },
 ) {
   return date.toLocaleDateString('en-NG', options);
 }
@@ -83,6 +83,8 @@ export function AttendancePage({
   const [records, setRecords] = useState([]);
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isClearingRecords, setIsClearingRecords] = useState(false);
+  const [isClearConfirmationOpen, setIsClearConfirmationOpen] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isEntryOpen, setIsEntryOpen] = useState(false);
   const [error, setError] = useState('');
@@ -102,13 +104,15 @@ export function AttendancePage({
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!isEntryOpen) return undefined;
+    if (!isEntryOpen && !isClearConfirmationOpen) return undefined;
     function handleKeyDown(event) {
-      if (event.key === 'Escape') setIsEntryOpen(false);
+      if (event.key !== 'Escape' || isClearingRecords) return;
+      setIsEntryOpen(false);
+      setIsClearConfirmationOpen(false);
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isEntryOpen]);
+  }, [isEntryOpen, isClearConfirmationOpen, isClearingRecords]);
   const membersTotal = attendanceGroups.reduce(
     (sum, group) => sum + Number(figures[group.key] || 0),
     0,
@@ -117,6 +121,30 @@ export function AttendancePage({
     (record) =>
       record.date === date && record.service === service,
   );
+  async function clearAttendanceRecords() {
+    if (!records.length || isClearingRecords) return;
+    setIsClearingRecords(true);
+    setError('');
+    try {
+      const response = await apiFetch('/api/attendance/branch', {
+        method: 'DELETE',
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not delete attendance records.');
+      }
+      setRecords([]);
+      setIsClearConfirmationOpen(false);
+      setSuccess({
+        id: Date.now(),
+        message: `${result.data.deletedCount} attendance records deleted.`,
+      });
+    } catch (clearError) {
+      setError(clearError.message || 'Could not delete attendance records.');
+    } finally {
+      setIsClearingRecords(false);
+    }
+  }
   const weekStart = getWeekStart(getToday());
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekEnd.getDate() + 6);
@@ -235,26 +263,45 @@ export function AttendancePage({
           aria-labelledby='attendance-page-title'
         >
           <h1 id='attendance-page-title'>Branch Attendance</h1>
-          <button
-            className='attendance-record-button'
-            type='button'
-            disabled={isLoadingRecords || isWeekComplete}
-            aria-busy={isLoadingRecords}
-            onClick={() => {
-              setIsEntryOpen(true);
-              setShowConfirmation(false);
-              setError('');
-            }}
-          >
-            {isLoadingRecords ? (
-              <LoadingSpinner size='small' />
-            ) : isWeekComplete ? (
-              <ShieldCheck size={17} aria-hidden='true' />
-            ) : (
-              <Plus size={17} aria-hidden='true' />
-            )}
-            {isLoadingRecords ? 'Loading…' : isWeekComplete ? 'Week complete' : 'Record attendance'}
-          </button>
+          <div className='attendance-heading-actions'>
+            <button
+              className='attendance-clear-button'
+              type='button'
+              disabled={isLoadingRecords || isClearingRecords || !records.length}
+              aria-busy={isClearingRecords}
+              onClick={() => {
+                setError('');
+                setIsClearConfirmationOpen(true);
+              }}
+            >
+              {isClearingRecords ? (
+                <LoadingSpinner size='small' />
+              ) : (
+                <Trash2 size={16} aria-hidden='true' />
+              )}
+              {isClearingRecords ? 'Deleting…' : 'Clear all records'}
+            </button>
+            <button
+              className='attendance-record-button'
+              type='button'
+              disabled={isLoadingRecords || isWeekComplete}
+              aria-busy={isLoadingRecords}
+              onClick={() => {
+                setIsEntryOpen(true);
+                setShowConfirmation(false);
+                setError('');
+              }}
+            >
+              {isLoadingRecords ? (
+                <LoadingSpinner size='small' />
+              ) : isWeekComplete ? (
+                <ShieldCheck size={17} aria-hidden='true' />
+              ) : (
+                <Plus size={17} aria-hidden='true' />
+              )}
+              {isLoadingRecords ? 'Loading…' : isWeekComplete ? 'Week complete' : 'Record attendance'}
+            </button>
+          </div>
         </header>
         <div className='attendance-history-overview attendance-history-overview-standalone'>
           <div className='attendance-history-overview-card is-count'>
@@ -374,11 +421,7 @@ export function AttendancePage({
                       aria-busy={isSubmitting}
                       onClick={confirmAttendance}
                     >
-                      {isSubmitting ? (
-                        <LoadingSpinner size='small' />
-                      ) : (
-                        <Check size={17} aria-hidden='true' />
-                      )}
+                      {isSubmitting && <LoadingSpinner size='small' />}
                       {isSubmitting ? 'Sending…' : 'Confirm'}
                     </button>
                   </div>
@@ -466,12 +509,69 @@ export function AttendancePage({
                     type='submit'
                     disabled={!service || alreadySent || isWeekComplete}
                   >
-                    <Check size={17} aria-hidden='true' />
                     Send attendance
                   </button>
                 </>
               )}
             </form>
+          </div>
+        )}
+        {isClearConfirmationOpen && (
+          <div
+            className='attendance-modal-backdrop'
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget && !isClearingRecords) {
+                setIsClearConfirmationOpen(false);
+              }
+            }}
+          >
+            <section
+              className='attendance-clear-confirmation-panel'
+              role='dialog'
+              aria-modal='true'
+              aria-labelledby='attendance-clear-title'
+              aria-describedby='attendance-clear-description'
+            >
+              <header className='attendance-entry-title'>
+                <div>
+                  <h2 id='attendance-clear-title'>Clear attendance records?</h2>
+                  <p>{user.branch}</p>
+                </div>
+                <button
+                  className='attendance-modal-close'
+                  type='button'
+                  aria-label='Close confirmation'
+                  disabled={isClearingRecords}
+                  onClick={() => setIsClearConfirmationOpen(false)}
+                >
+                  <X size={19} aria-hidden='true' />
+                </button>
+              </header>
+              <p id='attendance-clear-description' className='attendance-clear-description'>
+                This will permanently delete all {records.length} attendance records for your branch. This action cannot be undone.
+              </p>
+              {error && <p className='attendance-validation-message' role='alert'>{error}</p>}
+              <div className='attendance-confirmation-actions'>
+                <button
+                  className='attendance-edit-button'
+                  type='button'
+                  disabled={isClearingRecords}
+                  onClick={() => setIsClearConfirmationOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  className='attendance-clear-confirm-button'
+                  type='button'
+                  disabled={isClearingRecords}
+                  aria-busy={isClearingRecords}
+                  onClick={clearAttendanceRecords}
+                >
+                  {isClearingRecords && <LoadingSpinner size='small' />}
+                  {isClearingRecords ? 'Deleting…' : 'Delete all records'}
+                </button>
+              </div>
+            </section>
           </div>
         )}
 

@@ -57,9 +57,14 @@ add loading spinner to send attendance button
 i want to fully implement the ability for the logged in branch media admin to send the attendance and the headquater media admin and also the general overseer shoould be able to see the sent attendance reocord.
 
 headquater should be able to record attendance
+headquater should have attendance stats page
 
 When I record an attendance and send, if there is an existing attendance for that service/day that already exists, the attendance should not be recorded.
 
 What does “pending” mean? Is a report pending because a branch has not submitted its expected service report, or because a submitted report is awaiting review? Those are different states and produce different lists and summary counts.
 
 every branch be expected to report for each service day listed in the app, or does each branch have its own service schedule?
+
+reduce attendance-confirmation-actions buttons font-size to 14px instead of 16px do same for attendance-send-button
+
+display attendance-week-history header span date in full

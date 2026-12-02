@@ -32,6 +32,11 @@ router.post(
   },
   attendanceController.submitBranchAttendance,
 );
+router.delete(
+  '/branch',
+  authController.restrictTo('branch-media-admin'),
+  attendanceController.deleteBranchAttendance,
+);
 router.get(
   '/reports',
   authController.restrictTo('general-overseer', 'headquater-media-admin'),
