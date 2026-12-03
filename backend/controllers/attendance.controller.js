@@ -1,6 +1,10 @@
 import Attendance from '../models/attendance.model.js';
 import Branch from '../models/branch.model.js';
 import AppError from '../utils/appError.js';
+import {
+  notifyAttendanceAcknowledged,
+  notifyAttendanceSubmitted,
+} from '../services/notifications.js';
 
 const SERVICE_DAYS = ['Sunday', 'Monday', 'Wednesday', 'Friday'];
 const SERVICE_WEEKDAYS = { Sunday: 0, Monday: 1, Wednesday: 3, Friday: 5 };
@@ -164,6 +168,16 @@ export const submitBranchAttendance = async (req, res, next) => {
       submittedBy: req.admin._id,
     });
     await record.populate('submittedBy', 'username');
+    try {
+      await notifyAttendanceSubmitted({
+        branch: req.admin.branch.name,
+        service: record.serviceDay,
+        date: record.serviceDate,
+        total: record.total,
+      });
+    } catch (notificationError) {
+      console.error('Could not create attendance submission notifications:', notificationError);
+    }
     res.status(201).json({
       status: 'success',
       data: { record: toReport(record, req.admin.branch.name) },
@@ -263,14 +277,31 @@ export const getAttendanceReports = async (req, res, next) => {
 
 export const acknowledgeAttendanceReport = async (req, res, next) => {
   try {
-    const report = await Attendance.findByIdAndUpdate(
-      req.params.id,
+    let wasJustAcknowledged = true;
+    let report = await Attendance.findOneAndUpdate(
+      { _id: req.params.id, acknowledgedAt: null },
       { $set: { acknowledgedAt: new Date(), acknowledgedBy: req.admin._id } },
       { new: true },
     ).populate('submittedBy', 'username');
+    if (!report) {
+      wasJustAcknowledged = false;
+      report = await Attendance.findById(req.params.id).populate('submittedBy', 'username');
+    }
     if (!report) return next(new AppError('Received attendance report not found', 404));
     const branch = await Branch.findById(report.branch).select('name').lean();
     if (!branch) return next(new AppError('Report branch not found', 404));
+    if (wasJustAcknowledged) {
+      try {
+        await notifyAttendanceAcknowledged({
+          branchId: report.branch,
+          branch: branch.name,
+          service: report.serviceDay,
+          date: report.serviceDate,
+        });
+      } catch (notificationError) {
+        console.error('Could not create attendance acknowledgment notification:', notificationError);
+      }
+    }
     res.status(200).json({ status: 'success', data: { report: toReport(report, branch.name) } });
   } catch (error) {
     if (error.name === 'CastError') return next(new AppError('Invalid attendance report ID', 400));

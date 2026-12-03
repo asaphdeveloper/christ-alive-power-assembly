@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../auth/useAuth';
 import {
@@ -6,6 +6,7 @@ import {
   ChevronDown,
   CircleHelp,
   LogOut,
+  CheckCheck,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -14,12 +15,68 @@ import {
 } from 'lucide-react';
 import './AdminHeader.css';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { apiFetch } from '../../utils/api';
+
+function formatNotificationDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+}
 
 export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSidebar }) {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [isLoadingNotifications, setIsLoadingNotifications] = useState(true);
+  const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
   const accountMenuRef = useRef(null);
+  const notificationsRef = useRef(null);
   const navigate = useNavigate();
   const { signOut, isSigningOut } = useAuth();
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const response = await apiFetch('/api/notifications');
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not load notifications.');
+      setNotifications(result.data.notifications ?? []);
+      setUnreadCount(result.data.unreadCount ?? 0);
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(error.message || 'Could not load notifications.');
+    } finally {
+      setIsLoadingNotifications(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNotifications();
+    const timer = window.setInterval(loadNotifications, 30_000);
+    return () => window.clearInterval(timer);
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    if (!isNotificationsOpen) return undefined;
+    function handlePointerDown(event) {
+      if (!notificationsRef.current?.contains(event.target)) setIsNotificationsOpen(false);
+    }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setIsNotificationsOpen(false);
+    }
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isNotificationsOpen]);
 
   useEffect(() => {
     if (!isAccountMenuOpen) return undefined;
@@ -41,6 +98,42 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
     if (isSigningOut) return;
     await signOut();
     navigate('/login', { replace: true });
+  }
+
+  async function openNotification(notification) {
+    if (!notification.readAt) {
+      try {
+        const response = await apiFetch(`/api/notifications/${notification.id}/read`, { method: 'PATCH' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not update this notification.');
+        const readAt = result.data.readAt ?? new Date().toISOString();
+        setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, readAt } : item));
+        setUnreadCount((count) => Math.max(0, count - 1));
+      } catch (error) {
+        setNotificationError(error.message || 'Could not update this notification.');
+        return;
+      }
+    }
+    setIsNotificationsOpen(false);
+    if (notification.link) navigate(notification.link);
+  }
+
+  async function markAllNotificationsRead() {
+    if (isMarkingAllRead || unreadCount === 0) return;
+    setIsMarkingAllRead(true);
+    try {
+      const response = await apiFetch('/api/notifications/read-all', { method: 'PATCH' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not update notifications.');
+      const readAt = new Date().toISOString();
+      setNotifications((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? readAt })));
+      setUnreadCount(0);
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(error.message || 'Could not update notifications.');
+    } finally {
+      setIsMarkingAllRead(false);
+    }
   }
 
   return (
@@ -65,16 +158,63 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
           aria-label='Search workspace'
         />
       </label>
-      <button
-        className='admin-header-action admin-notifications-button'
-        type='button'
-        aria-label='Notifications, 2 unread'
-      >
-        <Bell size={18} aria-hidden='true' />
-        <span className='admin-notification-count' aria-hidden='true'>
-          2
-        </span>
-      </button>
+      <div className='admin-header-notifications' ref={notificationsRef}>
+        <button
+          className='admin-header-action admin-notifications-button'
+          type='button'
+          aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          aria-haspopup='dialog'
+          aria-expanded={isNotificationsOpen}
+          onClick={() => {
+            const nextOpen = !isNotificationsOpen;
+            setIsNotificationsOpen(nextOpen);
+            if (nextOpen) loadNotifications();
+          }}
+        >
+          <Bell size={18} aria-hidden='true' />
+          {unreadCount > 0 && (
+            <span className='admin-notification-count' aria-hidden='true'>
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+        </button>
+        {isNotificationsOpen && (
+          <section className='admin-notifications-panel' role='dialog' aria-label='Notifications'>
+            <header className='admin-notifications-heading'>
+              <h2>Notifications</h2>
+              <button type='button' disabled={!unreadCount || isMarkingAllRead} onClick={markAllNotificationsRead}>
+                {isMarkingAllRead ? <LoadingSpinner size='small' /> : <CheckCheck size={14} aria-hidden='true' />}
+                {isMarkingAllRead ? 'Updating…' : 'Mark all read'}
+              </button>
+            </header>
+            {notificationError && <p className='admin-notifications-error' role='alert'>{notificationError}</p>}
+            {isLoadingNotifications ? (
+              <div className='admin-notifications-state' role='status'><LoadingSpinner size='small' /> Loading notifications…</div>
+            ) : notifications.length ? (
+              <ul className='admin-notifications-list'>
+                {notifications.map((notification) => (
+                  <li key={notification.id}>
+                    <button
+                      type='button'
+                      className={`admin-notification-item${notification.readAt ? '' : ' is-unread'}`}
+                      onClick={() => openNotification(notification)}
+                    >
+                      <span className='admin-notification-unread-dot' aria-hidden='true' />
+                      <span className='admin-notification-copy'>
+                        <strong>{notification.title}</strong>
+                        <span>{notification.message}</span>
+                        <time dateTime={notification.createdAt}>{formatNotificationDate(notification.createdAt)}</time>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className='admin-notifications-state'>You’re all caught up.</p>
+            )}
+          </section>
+        )}
+      </div>
       <button className='admin-header-action' type='button' aria-label='Help'>
         <CircleHelp size={18} aria-hidden='true' />
       </button>

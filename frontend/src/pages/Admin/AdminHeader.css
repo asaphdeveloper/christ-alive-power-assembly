@@ -106,6 +106,126 @@
   font-weight: 650;
   line-height: 1;
 }
+.admin-header-notifications {
+  position: relative;
+  flex: 0 0 auto;
+}
+.admin-notifications-panel {
+  position: absolute;
+  z-index: 80;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(390px, calc(100vw - 28px));
+  max-height: min(520px, calc(100svh - 110px));
+  overflow: hidden;
+  border: 1px solid #e2e8e4;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 32px rgba(25, 43, 33, 0.14);
+}
+.admin-notifications-heading {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid #edf0ee;
+}
+.admin-notifications-heading h2 {
+  color: #26352d;
+  font-size: 14px;
+  font-weight: 650;
+}
+.admin-shell .admin-notifications-heading button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #087f5b;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.admin-shell .admin-notifications-heading button:disabled {
+  color: #a3ada7;
+  cursor: default;
+}
+.admin-notifications-list {
+  max-height: 420px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+}
+.admin-notifications-list li + li {
+  border-top: 1px solid #f0f2f1;
+}
+.admin-shell .admin-notification-item {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: #fff;
+  color: #36443b;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-shell .admin-notification-item:hover {
+  background: #f7faf8;
+}
+.admin-notification-unread-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+.admin-notification-item.is-unread .admin-notification-unread-dot {
+  background: #087f5b;
+}
+.admin-notification-copy {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.admin-notification-copy strong {
+  color: #26352d;
+  font-size: 12px;
+  font-weight: 650;
+}
+.admin-notification-copy > span {
+  color: #68766e;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.admin-notification-copy time {
+  color: #96a099;
+  font-size: 10px;
+}
+.admin-notifications-state {
+  display: flex;
+  min-height: 100px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px;
+  color: #758179;
+  font-size: 12px;
+  text-align: center;
+}
+.admin-notifications-error {
+  margin: 10px 14px 0;
+  color: #b42318;
+  font-size: 11px;
+}
 .admin-header-account {
   position: relative;
   flex: 0 0 auto;
@@ -220,6 +340,7 @@
   }
   .admin-topbar { gap: 6px; }
   .admin-header-account-button { padding: 0 4px; }
+  .admin-notifications-panel { right: -42px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

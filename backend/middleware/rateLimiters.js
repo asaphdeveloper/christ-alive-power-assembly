@@ -13,7 +13,8 @@ const rateLimitOptions = {
 export const apiLimiter = rateLimit({
   ...rateLimitOptions,
   limit: 100,
-  skip: (req) => req.path === '/resources/events',
+  skip: (req) => req.path === '/resources/events'
+    || (req.method === 'GET' && req.path === '/notifications'),
 });
 
 export const loginLimiter = rateLimit({
