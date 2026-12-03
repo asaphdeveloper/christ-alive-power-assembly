@@ -210,6 +210,13 @@
   border-color: var(--admin-primary-hover);
   background: var(--admin-primary-hover);
 }
+.admin-shell button.branch-form-submit:disabled {
+  cursor: wait;
+  opacity: 0.82;
+}
+.branch-save-spinner {
+  --loading-spinner-width: 18px;
+}
 .admin-shell .branches-add-button {
   display: inline-flex;
   flex: 0 0 auto;

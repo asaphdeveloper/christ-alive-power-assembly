@@ -15,6 +15,7 @@ import {
 import { AdminLayout } from '../AdminLayout';
 import { Toast } from '../../../components/Toast';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
+import { ConfirmationModal } from '../../../components/Admin/ConfirmationModal';
 import emptyIllustration from '../../../assets/images/empty.svg';
 import { apiFetch } from '../../../utils/api';
 import './attendancePage.css';
@@ -104,15 +105,14 @@ export function AttendancePage({
     return () => { active = false; };
   }, []);
   useEffect(() => {
-    if (!isEntryOpen && !isClearConfirmationOpen) return undefined;
+    if (!isEntryOpen) return undefined;
     function handleKeyDown(event) {
       if (event.key !== 'Escape' || isClearingRecords) return;
       setIsEntryOpen(false);
-      setIsClearConfirmationOpen(false);
     }
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isEntryOpen, isClearConfirmationOpen, isClearingRecords]);
+  }, [isEntryOpen, isClearingRecords]);
   const membersTotal = attendanceGroups.reduce(
     (sum, group) => sum + Number(figures[group.key] || 0),
     0,
@@ -517,62 +517,16 @@ export function AttendancePage({
           </div>
         )}
         {isClearConfirmationOpen && (
-          <div
-            className='attendance-modal-backdrop'
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget && !isClearingRecords) {
-                setIsClearConfirmationOpen(false);
-              }
-            }}
-          >
-            <section
-              className='attendance-clear-confirmation-panel'
-              role='dialog'
-              aria-modal='true'
-              aria-labelledby='attendance-clear-title'
-              aria-describedby='attendance-clear-description'
-            >
-              <header className='attendance-entry-title'>
-                <div>
-                  <h2 id='attendance-clear-title'>Clear attendance records?</h2>
-                  <p>{user.branch}</p>
-                </div>
-                <button
-                  className='attendance-modal-close'
-                  type='button'
-                  aria-label='Close confirmation'
-                  disabled={isClearingRecords}
-                  onClick={() => setIsClearConfirmationOpen(false)}
-                >
-                  <X size={19} aria-hidden='true' />
-                </button>
-              </header>
-              <p id='attendance-clear-description' className='attendance-clear-description'>
-                This will permanently delete all {records.length} attendance records for your branch. This action cannot be undone.
-              </p>
-              {error && <p className='attendance-validation-message' role='alert'>{error}</p>}
-              <div className='attendance-confirmation-actions'>
-                <button
-                  className='attendance-edit-button'
-                  type='button'
-                  disabled={isClearingRecords}
-                  onClick={() => setIsClearConfirmationOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  className='attendance-clear-confirm-button'
-                  type='button'
-                  disabled={isClearingRecords}
-                  aria-busy={isClearingRecords}
-                  onClick={clearAttendanceRecords}
-                >
-                  {isClearingRecords && <LoadingSpinner size='small' />}
-                  {isClearingRecords ? 'Deleting…' : 'Delete all records'}
-                </button>
-              </div>
-            </section>
-          </div>
+          <ConfirmationModal
+            title='Clear attendance records?'
+            description={`This will permanently delete all ${records.length} attendance records for ${user.branch}. This action cannot be undone.`}
+            confirmLabel='Delete all records'
+            pendingLabel='Deleting…'
+            isPending={isClearingRecords}
+            error={error}
+            onConfirm={clearAttendanceRecords}
+            onCancel={() => setIsClearConfirmationOpen(false)}
+          />
         )}
 
         <section

@@ -3,6 +3,7 @@ import { apiFetch } from '../../../../utils/api';
 import emptyIllustration from '../../../../assets/images/empty.svg';
 import { LoadingSpinner } from '../../../../components/LoadingSpinner';
 import { Toast } from '../../../../components/Toast';
+import { ConfirmationModal } from '../../../../components/Admin/ConfirmationModal';
 import {
   Building2,
   Check,
@@ -67,6 +68,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
   );
   const [adminSearch, setAdminSearch] = useState('');
   const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   function updateField(event) {
     setForm((current) => ({
@@ -107,7 +109,8 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
       setError('Enter a longitude from -180 to 180 and a latitude from -90 to 90.');
       return;
     }
-    onSubmit({
+    setIsSaving(true);
+    Promise.resolve(onSubmit({
       ...form,
       name: form.name.trim(),
       slogan: form.slogan.trim(),
@@ -118,7 +121,9 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
       address: form.address.trim(),
       mapLocation: { type: 'Point', coordinates: [longitude, latitude] },
       adminId: chosenAdmins[0] ?? '',
-    });
+    })).catch((submitError) => {
+      setError(submitError.message || 'Could not save this branch.');
+    }).finally(() => setIsSaving(false));
   }
 
   const filteredAdmins = admins.filter((admin) =>
@@ -131,7 +136,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
     <div
       className='branch-form-backdrop'
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onCancel();
+        if (!isSaving && event.target === event.currentTarget) onCancel();
       }}
     >
       <section
@@ -160,6 +165,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
             className='branch-form-close'
             type='button'
             onClick={onCancel}
+            disabled={isSaving}
             aria-label='Close form'
           >
             <X size={19} aria-hidden='true' />
@@ -362,6 +368,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
                 <button
                   className='branch-form-cancel'
                   type='button'
+                  disabled={isSaving}
                   onClick={onCancel}
                 >
                   Cancel
@@ -381,6 +388,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
                   <button
                     className='branch-form-cancel'
                     type='button'
+                    disabled={isSaving}
                     onClick={() => {
                       setStep(1);
                       setError('');
@@ -397,13 +405,18 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
                 <button
                   className='branch-form-cancel'
                   type='button'
+                  disabled={isSaving}
                   onClick={onCancel}
                 >
                   Cancel
                 </button>
-                <button className='branch-form-submit' type='submit'>
-                  <Plus size={16} aria-hidden='true' />
-                  {branch ? 'Save changes' : 'Add branch'}
+                <button className='branch-form-submit' type='submit' disabled={isSaving}>
+                  {isSaving ? (
+                    <LoadingSpinner size='small' className='branch-save-spinner' />
+                  ) : (
+                    <Plus size={16} aria-hidden='true' />
+                  )}
+                  {isSaving ? 'Saving…' : branch ? 'Save changes' : 'Add branch'}
                 </button>
               </>
             )}
@@ -571,6 +584,8 @@ export function BranchesPage() {
   const [branchRecords, setBranchRecords] = useState([]);
   const [adminRecords, setAdminRecords] = useState([]);
   const [formBranch, setFormBranch] = useState(undefined);
+  const [branchDeleteRequest, setBranchDeleteRequest] = useState(null);
+  const [isDeletingBranch, setIsDeletingBranch] = useState(false);
   const [openBranchMenu, setOpenBranchMenu] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [selectedState, setSelectedState] = useState('all');
@@ -581,6 +596,25 @@ export function BranchesPage() {
     setFeedback({ id: Date.now(), message, type });
   }, []);
   const filtersRef = useRef(null);
+  async function deleteBranch() {
+    if (!branchDeleteRequest || isDeletingBranch) return;
+    setIsDeletingBranch(true);
+    try {
+      const response = await apiFetch(`/api/branches/${branchDeleteRequest._id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.message || 'Could not delete this branch.');
+      }
+      setBranchRecords((current) => current.filter((item) => item._id !== branchDeleteRequest._id));
+      setAdminRecords((current) => current.map((admin) => String(admin.branch?._id ?? admin.branch) === String(branchDeleteRequest._id) ? { ...admin, branch: null } : admin));
+      notify(`${branchDeleteRequest.name} deleted.`);
+      setBranchDeleteRequest(null);
+    } catch (error) {
+      notify(error.message, 'error');
+    } finally {
+      setIsDeletingBranch(false);
+    }
+  }
   const stateOptions = getFilterOptions(branchRecords, 'state', 'All states');
   const countryOptions = getFilterOptions(
     branchRecords,
@@ -703,14 +737,7 @@ export function BranchesPage() {
             onCloseMenu={() => setOpenBranchMenu(null)}
             onEdit={() => setFormBranch(branch)}
             onDelete={() => {
-              if (!window.confirm(`Delete ${branch.name}?`)) return;
-              apiFetch(`/api/branches/${branch._id}`, { method: 'DELETE' })
-                .then((response) => {
-                  if (!response.ok) throw new Error('Could not delete this branch.');
-                  setBranchRecords((current) => current.filter((item) => item._id !== branch._id));
-                  setAdminRecords((current) => current.map((admin) => String(admin.branch?._id ?? admin.branch) === String(branch._id) ? { ...admin, branch: null } : admin));
-                  notify(`${branch.name} deleted.`);
-                }).catch((error) => notify(error.message, 'error'));
+              setBranchDeleteRequest(branch);
             }}
           />
         ))}
@@ -740,13 +767,13 @@ export function BranchesPage() {
           branch={formBranch}
           admins={adminRecords}
           onCancel={() => setFormBranch(undefined)}
-          onSubmit={(branch) => {
+          onSubmit={async (branch) => {
             const payload = { ...branch, localGovernmentArea: branch.lga };
             delete payload.lga;
             const method = formBranch ? 'PATCH' : 'POST';
             const path = formBranch ? `/api/branches/${formBranch._id}` : '/api/branches';
-            apiFetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-              .then(async (response) => {
+            try {
+              const response = await apiFetch(path, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 const result = await response.json();
                 if (!response.ok) throw new Error(result.message || 'Could not save this branch.');
                 const saved = result.data.branch;
@@ -759,8 +786,22 @@ export function BranchesPage() {
                 setSelectedCountry('all');
                 notify(`${saved.name} saved${saved.status === 'pending-admin' ? ' · Pending admin' : ''}.`);
                 setFormBranch(undefined);
-              }).catch((error) => notify(error.message, 'error'));
+            } catch (error) {
+              notify(error.message, 'error');
+              throw error;
+            }
           }}
+        />
+      )}
+      {branchDeleteRequest && (
+        <ConfirmationModal
+          title={`Delete ${branchDeleteRequest.name}?`}
+          description='This branch will be permanently deleted. This action cannot be undone.'
+          confirmLabel='Delete branch'
+          pendingLabel='Deleting…'
+          isPending={isDeletingBranch}
+          onConfirm={deleteBranch}
+          onCancel={() => setBranchDeleteRequest(null)}
         />
       )}
     </section>

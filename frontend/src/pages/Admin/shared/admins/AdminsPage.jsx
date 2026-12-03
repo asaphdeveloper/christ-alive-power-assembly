@@ -21,6 +21,7 @@ import emptyIllustration from '../../../../assets/images/empty.svg';
 import { LoadingSpinner } from '../../../../components/LoadingSpinner';
 import { Toast } from '../../../../components/Toast';
 import { AdminFilterDropdown } from '../../../../components/Admin/shared/AdminFilterDropdown';
+import { ConfirmationModal } from '../../../../components/Admin/ConfirmationModal';
 import './AdminsPage.css';
 
 const roleOptions = ['Branch Media Admin'];
@@ -285,6 +286,7 @@ function AdminForm({ admin, branches, onSubmit, onCancel }) {
   );
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   function updateField(event) {
     setForm((current) => ({
@@ -304,18 +306,25 @@ function AdminForm({ admin, branches, onSubmit, onCancel }) {
       setError('Select a branch for this administrator.');
       return;
     }
-    onSubmit({
-      ...form,
-      name: form.name.trim(),
-      username: form.username.trim().toLowerCase(),
-    });
+    setIsSaving(true);
+    Promise.resolve(
+      onSubmit({
+        ...form,
+        name: form.name.trim(),
+        username: form.username.trim().toLowerCase(),
+      }),
+    )
+      .catch((submitError) => {
+        setError(submitError.message || 'Could not save this administrator.');
+      })
+      .finally(() => setIsSaving(false));
   }
 
   return (
     <div
       className='admin-form-backdrop'
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onCancel();
+        if (!isSaving && event.target === event.currentTarget) onCancel();
       }}
     >
       <section
@@ -338,6 +347,7 @@ function AdminForm({ admin, branches, onSubmit, onCancel }) {
             className='admin-form-close'
             type='button'
             onClick={onCancel}
+            disabled={isSaving}
             aria-label='Close form'
           >
             <X size={19} aria-hidden='true' />
@@ -451,16 +461,19 @@ function AdminForm({ admin, branches, onSubmit, onCancel }) {
               className='admin-form-cancel'
               type='button'
               onClick={onCancel}
+              disabled={isSaving}
             >
               Cancel
             </button>
-            <button className='admin-form-submit' type='submit'>
-              {admin ? (
+            <button className='admin-form-submit' type='submit' disabled={isSaving}>
+              {isSaving ? (
+                <LoadingSpinner size='small' className='admin-form-save-spinner' />
+              ) : admin ? (
                 <Check size={16} aria-hidden='true' />
               ) : (
                 <Plus size={16} aria-hidden='true' />
               )}
-              {admin ? 'Save changes' : 'Add administrator'}
+              {isSaving ? (admin ? 'Saving…' : 'Adding administrator…') : admin ? 'Save changes' : 'Add administrator'}
             </button>
           </div>
         </form>
@@ -482,6 +495,8 @@ export function AdminsPage() {
   const [branchRecords, setBranchRecords] = useState([]);
   const [openAdminMenu, setOpenAdminMenu] = useState(null);
   const [formAdmin, setFormAdmin] = useState(undefined);
+  const [adminDeleteRequest, setAdminDeleteRequest] = useState(null);
+  const [isDeletingAdmin, setIsDeletingAdmin] = useState(false);
   const [passwordAdmin, setPasswordAdmin] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -525,42 +540,50 @@ export function AdminsPage() {
     return () => { active = false; };
   }, [notify]);
 
-  function saveAdmin(form) {
+  async function saveAdmin(form) {
     const name = form.name.trim();
-    if (formAdmin?._id) {
-      apiFetch(`/api/admin/${formAdmin._id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, username: form.username, phone: form.phone, alternatePhone: form.alternatePhone }) })
-        .then(async (response) => {
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.message || 'Could not update this administrator.');
-          setAdmins((current) => current.map((admin) => admin._id === result.data.admin._id ? { ...admin, ...result.data.admin } : admin));
-          notify('Administrator details updated.');
-          setFormAdmin(undefined);
-        }).catch((error) => notify(error.message, 'error'));
-      return;
-    } else {
-      apiFetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, username: form.username, role: 'branch-media-admin', branch: form.branch, password: form.password, phone: form.phone, alternatePhone: form.alternatePhone }) })
-        .then(async (response) => {
-          const result = await response.json();
-          if (!response.ok) throw new Error(result.message || 'Could not create this administrator.');
-          setAdmins((current) => [result.data.admin, ...current]);
-          const branchResponse = await apiFetch('/api/branches');
-          const branchResult = await branchResponse.json();
-          if (branchResponse.ok) setBranchRecords(branchResult.data.branches);
-          notify(`Branch Media Admin account created. Save this password securely: ${form.password}`);
-          setFormAdmin(undefined);
-        }).catch((error) => notify(error.message, 'error'));
-      return;
+    try {
+      if (formAdmin?._id) {
+        const response = await apiFetch(`/api/admin/${formAdmin._id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, username: form.username, phone: form.phone, alternatePhone: form.alternatePhone }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not update this administrator.');
+        setAdmins((current) => current.map((admin) => admin._id === result.data.admin._id ? { ...admin, ...result.data.admin } : admin));
+        notify('Administrator details updated.');
+      } else {
+        const response = await apiFetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, username: form.username, role: 'branch-media-admin', branch: form.branch, password: form.password, phone: form.phone, alternatePhone: form.alternatePhone }) });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Could not create this administrator.');
+        setAdmins((current) => [result.data.admin, ...current]);
+        const branchResponse = await apiFetch('/api/branches');
+        const branchResult = await branchResponse.json();
+        if (branchResponse.ok) setBranchRecords(branchResult.data.branches);
+        notify(`Branch Media Admin account created. Save this password securely: ${form.password}`);
+      }
+      setFormAdmin(undefined);
+    } catch (error) {
+      notify(error.message, 'error');
+      throw error;
     }
   }
 
-  function deleteAdmin(admin) {
-    apiFetch(`/api/admin/${admin._id}`, { method: 'DELETE' })
-      .then((response) => {
-        if (!response.ok) throw new Error('Could not delete this administrator.');
-        setAdmins((current) => current.filter((item) => item._id !== admin._id));
-        setBranchRecords((current) => current.map((branch) => branch.admin?._id === admin._id ? { ...branch, admin: null, status: 'pending-admin' } : branch));
-        notify(`${admin.name} removed.`);
-      }).catch((error) => notify(error.message, 'error'));
+  async function deleteAdmin() {
+    if (!adminDeleteRequest || isDeletingAdmin) return;
+    setIsDeletingAdmin(true);
+    try {
+      const response = await apiFetch(`/api/admin/${adminDeleteRequest._id}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}));
+        throw new Error(result.message || 'Could not delete this administrator.');
+      }
+      setAdmins((current) => current.filter((item) => item._id !== adminDeleteRequest._id));
+      setBranchRecords((current) => current.map((branch) => branch.admin?._id === adminDeleteRequest._id ? { ...branch, admin: null, status: 'pending-admin' } : branch));
+      notify(`${adminDeleteRequest.name} removed.`);
+      setAdminDeleteRequest(null);
+    } catch (error) {
+      notify(error.message, 'error');
+    } finally {
+      setIsDeletingAdmin(false);
+    }
   }
 
   function submitPasswordUpdate(password) {
@@ -675,7 +698,7 @@ export function AdminsPage() {
               onEdit={() => setFormAdmin(admin)}
               onUpdatePassword={() => setPasswordAdmin(admin)}
               onTogglePin={() => toggleAdminPin(admin)}
-              onDelete={() => deleteAdmin(admin)}
+              onDelete={() => setAdminDeleteRequest(admin)}
             />
           ))}
         </div>
@@ -708,6 +731,17 @@ export function AdminsPage() {
           admin={passwordAdmin}
           onSubmit={submitPasswordUpdate}
           onCancel={() => setPasswordAdmin(null)}
+        />
+      )}
+      {adminDeleteRequest && (
+        <ConfirmationModal
+          title={`Delete ${adminDeleteRequest.name}?`}
+          description='This administrator account will be permanently deleted. This action cannot be undone.'
+          confirmLabel='Delete administrator'
+          pendingLabel='Deleting…'
+          isPending={isDeletingAdmin}
+          onConfirm={deleteAdmin}
+          onCancel={() => setAdminDeleteRequest(null)}
         />
       )}
     </section>

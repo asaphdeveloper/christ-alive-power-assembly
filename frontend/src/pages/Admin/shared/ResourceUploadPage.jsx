@@ -18,6 +18,7 @@ import {
 import { AdminLayout } from '../AdminLayout';
 import { Toast } from '../../../components/Toast';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
+import { ConfirmationModal } from '../../../components/Admin/ConfirmationModal';
 import EmptyIllustration from '../../../assets/images/empty.svg';
 import UploadIllustration from '../../../assets/images/upload.svg';
 import UploadReadyIllustration from '../../../assets/images/upload-ready.svg';
@@ -87,8 +88,6 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
   const documentInputRef = useRef(null);
   const categoryControlRef = useRef(null);
   const uploadsActionsRef = useRef(null);
-  const deleteCancelRef = useRef(null);
-  const previousFocusRef = useRef(null);
   const uploadLimitTimerRef = useRef(null);
   const uploadTargetResource = resources.find(
     (resource) => resource.id === uploadTarget,
@@ -237,12 +236,6 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isUploadsMenuOpen]);
-
-  useEffect(() => {
-    if (!deleteRequest) return undefined;
-    deleteCancelRef.current?.focus();
-    return () => previousFocusRef.current?.focus?.();
-  }, [deleteRequest]);
 
   useEffect(() => () => window.clearTimeout(uploadLimitTimerRef.current), []);
 
@@ -455,15 +448,11 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
   }
 
   function requestDelete(resourceId, documentId, name) {
-    previousFocusRef.current = document.activeElement;
     setDeleteRequest({ type: 'single', resourceId, documentId, name });
   }
 
   function requestDeleteAll() {
     if (uploadedDocuments.length === 0) return;
-    previousFocusRef.current = uploadsActionsRef.current?.querySelector(
-      '.branch-media-uploads-more',
-    );
     setIsUploadsMenuOpen(false);
     setDeleteRequest({ type: 'all' });
   }
@@ -989,77 +978,17 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
         </div>
       </section>
       {deleteRequest && (
-        <div
-          className='branch-media-confirm-backdrop'
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget && !isDeleting)
-              setDeleteRequest(null);
-          }}
-        >
-          <section
-            className='branch-media-confirm-dialog'
-            role='alertdialog'
-            aria-modal='true'
-            aria-labelledby='branch-media-confirm-title'
-            aria-describedby='branch-media-confirm-description'
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && !isDeleting) setDeleteRequest(null);
-              if (event.key === 'Tab') {
-                const controls = event.currentTarget.querySelectorAll(
-                  'button:not(:disabled)',
-                );
-                const first = controls[0];
-                const last = controls[controls.length - 1];
-                if (event.shiftKey && document.activeElement === first) {
-                  event.preventDefault();
-                  last?.focus();
-                } else if (!event.shiftKey && document.activeElement === last) {
-                  event.preventDefault();
-                  first?.focus();
-                }
-              }
-            }}
-          >
-            <div className='branch-media-confirm-icon'>
-              <Trash2 size={20} aria-hidden='true' />
-            </div>
-            <h2 id='branch-media-confirm-title'>
-              {deleteRequest.type === 'all'
-                ? 'Delete all uploads?'
-                : 'Delete this upload?'}
-            </h2>
-            <p id='branch-media-confirm-description'>
-              {deleteRequest.type === 'all'
-                ? 'This will permanently delete every uploaded PDF. This action cannot be undone.'
-                : `“${deleteRequest.name}” will be permanently deleted. This action cannot be undone.`}
-            </p>
-            <div className='branch-media-confirm-actions'>
-              <button
-                ref={deleteCancelRef}
-                type='button'
-                disabled={isDeleting}
-                onClick={() => setDeleteRequest(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className='is-danger'
-                type='button'
-                disabled={isDeleting}
-                aria-busy={isDeleting}
-                onClick={confirmDelete}
-              >
-                {isDeleting ? (
-                  <>
-                    <LoadingSpinner size='small' /> Deleting…
-                  </>
-                ) : (
-                  'Delete'
-                )}
-              </button>
-            </div>
-          </section>
-        </div>
+        <ConfirmationModal
+          title={deleteRequest.type === 'all' ? 'Delete all uploads?' : 'Delete this upload?'}
+          description={deleteRequest.type === 'all'
+            ? 'This will permanently delete every uploaded PDF. This action cannot be undone.'
+            : `“${deleteRequest.name}” will be permanently deleted. This action cannot be undone.`}
+          confirmLabel='Delete'
+          pendingLabel='Deleting…'
+          isPending={isDeleting}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleteRequest(null)}
+        />
       )}
       {feedback && (
         <Toast
