@@ -21,7 +21,7 @@ export function BranchMediaStatsPage() {
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
-    apiFetch('/api/attendance/branch')
+    apiFetch('/api/attendance/statistics/branch')
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || 'Could not load attendance statistics.');
@@ -33,28 +33,18 @@ export function BranchMediaStatsPage() {
     return () => { active = false; };
   }, []);
   const serviceRecords = serviceDays.map((service) => {
-    const highest = branchRecords
-      .filter((record) => record.service === service)
-      .reduce(
-        (current, record) => {
-          const total = record.total;
-          return !current || total > current.total
-            ? { ...record, serviceDate: record.date, total }
-            : current;
-        },
-        null,
-      );
+    const highest = branchRecords.find((record) => record.service === service);
     return {
       service,
-      ...(highest ?? { total: 0, serviceDate: null }),
+      ...(highest ? { ...highest, serviceDate: highest.date } : { total: 0, serviceDate: null }),
     };
   });
 
   return (
-    <AdminLayout workspace='branch-media-admin' pageTitle='Statistic'>
+    <AdminLayout workspace='branch-media-admin' pageTitle='Attendance Statistics'>
       <section className='attendance-page' aria-labelledby='attendance-stats-title' aria-busy={isLoading}>
         <header className='attendance-page-heading'>
-          <h1 id='attendance-stats-title'>Attendance Statistic</h1>
+          <h1 id='attendance-stats-title'>Attendance Statistics</h1>
         </header>
         {error ? (
           <p className='attendance-stats-error' role='alert'>{error}</p>

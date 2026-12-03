@@ -18,7 +18,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
-.headquater-overview-links article {
+.headquater-overview-card {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -27,8 +27,19 @@
   border: 1px solid #e1e9e4;
   border-radius: 12px;
   background: #fff;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 160ms ease, transform 160ms ease;
 }
-.headquater-overview-links article > span {
+.headquater-overview-card:hover {
+  border-color: #b9d9c8;
+  transform: translateY(-1px);
+}
+.headquater-overview-card:focus-visible {
+  outline: 3px solid rgba(8, 127, 91, 0.3);
+  outline-offset: 3px;
+}
+.headquater-overview-card > span:first-child {
   display: grid;
   width: 42px;
   height: 42px;
@@ -38,22 +49,22 @@
   background: #e9f5ef;
   color: #087f5b;
 }
-.headquater-overview-links article > div {
+.headquater-overview-card > div {
   min-width: 0;
   flex: 1;
 }
-.headquater-overview-links h2 {
+.headquater-overview-card h2 {
   color: #26352d;
   font-size: 15px;
   font-weight: 650;
 }
-.headquater-overview-links p {
+.headquater-overview-card p {
   margin-top: 4px;
   color: #77837b;
   font-size: 12px;
   line-height: 1.5;
 }
-.headquater-overview-links a {
+.headquater-overview-card-arrow {
   display: grid;
   width: 34px;
   height: 34px;

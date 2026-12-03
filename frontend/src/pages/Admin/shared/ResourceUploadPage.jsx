@@ -529,9 +529,6 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
       >
         <header className='branch-media-admin-heading'>
           <h1 id='headquater-media-admin-title'>Media resources</h1>
-          <span>
-            Manage documents for your assigned branch services and ministries.
-          </span>
         </header>
         <div className='branch-media-admin-layout'>
           <form className='branch-media-upload-panel' onSubmit={handleUpload}>
@@ -693,7 +690,9 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
               <>
                 <div className='branch-media-hymn-editor'>
                   <div className='branch-media-hymn-number-row'>
-                    <label className={`branch-media-hymn-number-field${isHymnPublished ? ' is-published' : ''}`}>
+                    <label
+                      className={`branch-media-hymn-number-field${isHymnPublished ? ' is-published' : ''}`}
+                    >
                       <span id='branch-media-hymn-number-label'>
                         Hymn number
                       </span>
@@ -710,7 +709,9 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                           (Boolean(savedHymnLyrics) && !isEditingHymnLyrics)
                         }
                         tabIndex={
-                          savedHymnLyrics && !isEditingHymnLyrics ? -1 : undefined
+                          savedHymnLyrics && !isEditingHymnLyrics
+                            ? -1
+                            : undefined
                         }
                         onMouseDown={(event) => {
                           if (savedHymnLyrics && !isEditingHymnLyrics) {
@@ -721,7 +722,9 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                       />
                     </label>
                     <div className='branch-media-hymn-status-field'>
-                      <span id='branch-media-hymn-status-label'>Hymn Status</span>
+                      <span id='branch-media-hymn-status-label'>
+                        Hymn Status
+                      </span>
                       <p
                         id='branch-media-hymn-status'
                         className={`branch-media-hymn-status${isHymnPublished ? ' is-published' : ''}`}
@@ -729,8 +732,8 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
                         aria-live='polite'
                       >
                         {isHymnPublished
-                          ? 'Hymn up to date'
-                          : 'The saved hymn has not been published to the public website yet.'}
+                          ? 'Displayed Hymn Is Up To Date'
+                          : 'Hymn Has Not been Published To The Public Website Yet'}
                       </p>
                     </div>
                   </div>
@@ -953,8 +956,7 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
               ) : (
                 <div className='branch-media-empty-state'>
                   <img src={EmptyIllustration} alt='' aria-hidden='true' />
-                  <h3>No documents yet</h3>
-                  <p>Uploaded documents will appear here.</p>
+                  <p>No Publicly Published Document</p>
                 </div>
               )}
             </div>

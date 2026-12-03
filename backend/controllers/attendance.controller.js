@@ -59,6 +59,62 @@ export const getBranchAttendance = async (req, res, next) => {
   }
 };
 
+const getAttendanceStatistics = async (branchFilter = {}) => {
+  const [branches, records] = await Promise.all([
+    Branch.find(branchFilter).select('name').sort({ name: 1 }).lean(),
+    Attendance.aggregate([
+      ...(branchFilter._id ? [{ $match: { branch: branchFilter._id } }] : []),
+      { $sort: { total: -1, serviceDate: 1 } },
+      {
+        $group: {
+          _id: { branch: '$branch', service: '$serviceDay' },
+          record: { $first: '$$ROOT' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          branchId: { $toString: '$_id.branch' },
+          service: '$_id.service',
+          date: '$record.serviceDate',
+          men: '$record.men',
+          women: '$record.women',
+          youth: '$record.youth',
+          children: '$record.children',
+          total: '$record.total',
+        },
+      },
+    ]),
+  ]);
+
+  return {
+    branches: branches.map(({ _id, name }) => ({ id: String(_id), name })),
+    records,
+  };
+};
+
+export const getAllAttendanceStatistics = async (req, res, next) => {
+  try {
+    const data = await getAttendanceStatistics();
+    res.status(200).json({ status: 'success', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getBranchAttendanceStatistics = async (req, res, next) => {
+  try {
+    await req.admin.populate('branch', 'name');
+    if (!req.admin.branch) {
+      return next(new AppError('Your account is not assigned to a branch', 400));
+    }
+    const data = await getAttendanceStatistics({ _id: req.admin.branch._id });
+    res.status(200).json({ status: 'success', data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const submitBranchAttendance = async (req, res, next) => {
   try {
     const { serviceDate, men, women, youth, children } = req.body;

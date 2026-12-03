@@ -25,11 +25,11 @@ export function DeveloperOverviewPage() {
       </header>
       <div className='developer-overview-links'>
         {overviewLinks.map(({ title, description, to, icon: Icon }) => (
-          <article key={title}>
+          <Link className='developer-overview-card' key={title} to={to} aria-label={`Open ${title}`}>
             <span className='developer-overview-icon'><Icon size={19} aria-hidden='true' /></span>
             <div><h2>{title}</h2><p>{description}</p></div>
-            <Link to={to} aria-label={`Open ${title}`}><ArrowRight size={16} aria-hidden='true' /></Link>
-          </article>
+            <span className='developer-overview-card-arrow' aria-hidden='true'><ArrowRight size={16} /></span>
+          </Link>
         ))}
       </div>
     </section>

@@ -11,7 +11,6 @@ import './AttendancePage.css';
 
 const {
   records: attendanceData,
-  groups: groupOptions,
   serviceDays,
 } = attendanceConfig;
 const services = serviceDays;
@@ -42,19 +41,17 @@ const getExpressionLabel = (name) =>
     ? 'All expressions'
     : (expressionOptions.find((option) => option.value === name)?.label ??
       name);
-const getValue = (record, key) =>
-  key === 'total'
-    ? record.men + record.women + record.youth + record.children
-    : record[key];
+const getTotal = (record) =>
+  record.men + record.women + record.youth + record.children;
 
 export function GeneralOverseerAttendancePage() {
   const { admin } = useAuth();
-  const workspace = admin?.role === 'headquater-media-admin'
-    ? 'headquater-media-admin'
-    : 'general-overseer';
+  const workspace =
+    admin?.role === 'headquater-media-admin'
+      ? 'headquater-media-admin'
+      : 'general-overseer';
   const [branch, setBranch] = useState('All branches');
   const [service, setService] = useState(serviceDays[0]);
-  const [group, setGroup] = useState('total');
   const [openFilter, setOpenFilter] = useState('');
   const latestDate = attendanceData.reduce(
     (latest, record) => (record.date > latest ? record.date : latest),
@@ -93,16 +90,20 @@ export function GeneralOverseerAttendancePage() {
     [service, latestWeekRecords],
   );
   const totals = useMemo(
-    () =>
-      groupOptions.map(({ key, label, color }) => ({
+    () => [
+      {
+        key: 'total',
+        label: 'Total attendance',
+        color: '#087f5b',
+        value: filteredData.reduce((sum, record) => sum + getTotal(record), 0),
+      },
+      ...['men', 'women', 'youth', 'children'].map((key) => ({
         key,
-        label,
-        color,
-        value: filteredData.reduce(
-          (sum, record) => sum + getValue(record, key),
-          0,
-        ),
+        label: key[0].toUpperCase() + key.slice(1),
+        color: ({ men: '#4f6bed', women: '#da5a92', youth: '#ed9b35', children: '#3d9eae' })[key],
+        value: filteredData.reduce((sum, record) => sum + record[key], 0),
       })),
+    ],
     [filteredData],
   );
 
@@ -122,22 +123,18 @@ export function GeneralOverseerAttendancePage() {
     ),
     datasets: [
       {
-        label: groupOptions.find((item) => item.key === group)?.label,
+        label: 'Total attendance',
         data: trendPoints.map((point) =>
-          point.records.reduce(
-            (sum, record) => sum + getValue(record, group),
-            0,
-          ),
+          point.records.reduce((sum, record) => sum + getTotal(record), 0),
         ),
-        borderColor: groupOptions.find((item) => item.key === group)?.color,
-        backgroundColor: `${groupOptions.find((item) => item.key === group)?.color}24`,
+        borderColor: '#087f5b',
+        backgroundColor: '#087f5b24',
         borderWidth: 2.5,
         pointRadius: 5,
         pointHoverRadius: 7,
         pointBorderWidth: 2,
         pointBackgroundColor: '#fff',
-        pointBorderColor: groupOptions.find((item) => item.key === group)
-          ?.color,
+        pointBorderColor: '#087f5b',
         fill: true,
         tension: 0.35,
       },
@@ -188,12 +185,11 @@ export function GeneralOverseerAttendancePage() {
     branch: branchName,
     total: comparisonRecords
       .filter((record) => record.branch === branchName)
-      .reduce((sum, record) => sum + getValue(record, group), 0),
+      .reduce((sum, record) => sum + getTotal(record), 0),
   }));
   function resetFilters() {
     setBranch('All branches');
     setService(serviceDays[0]);
-    setGroup('total');
     setOpenFilter('');
   }
 
@@ -206,12 +202,19 @@ export function GeneralOverseerAttendancePage() {
         <header className='general-overseer-heading'>
           <div className='general-overseer-heading-copy'>
             <h1 id='general-overseer-title'>Attendance overview</h1>
-            <p>Review Church's Attendance Across All Expressions.</p>
           </div>
           <section
             className='go-attendance-controls'
             aria-label='Attendance filters'
           >
+            <button
+              className='go-filter-reset'
+              type='button'
+              onClick={resetFilters}
+            >
+              <RotateCcw size={14} aria-hidden='true' />
+              <span>Reset filters</span>
+            </button>
             <div className='go-filter-control'>
               <button
                 className='go-filter-button'
@@ -307,54 +310,7 @@ export function GeneralOverseerAttendancePage() {
                 </div>
               )}
             </div>
-            <div className='go-filter-control'>
-              <button
-                className='go-filter-button'
-                type='button'
-                aria-haspopup='menu'
-                aria-expanded={openFilter === 'group'}
-                onClick={() =>
-                  setOpenFilter(openFilter === 'group' ? '' : 'group')
-                }
-              >
-                <span>
-                  {groupOptions.find((item) => item.key === group)?.label}
-                </span>
-                <ChevronDown size={15} aria-hidden='true' />
-              </button>
-              {openFilter === 'group' && (
-                <div
-                  className='go-filter-menu'
-                  role='menu'
-                  aria-label='Attendance group filter'
-                >
-                  {groupOptions.map(({ key, label }) => (
-                    <button
-                      className={`go-filter-option${group === key ? ' is-selected' : ''}`}
-                      type='button'
-                      role='menuitemradio'
-                      aria-checked={group === key}
-                      key={key}
-                      onClick={() => {
-                        setGroup(key);
-                        setOpenFilter('');
-                      }}
-                    >
-                      <span>{label}</span>
-                      {group === key && <Check size={15} aria-hidden='true' />}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-            <button
-              className='go-filter-reset'
-              type='button'
-              onClick={resetFilters}
-            >
-              <RotateCcw size={14} aria-hidden='true' />
-              <span>Reset filters</span>
-            </button>
+
           </section>
         </header>
 
@@ -367,7 +323,7 @@ export function GeneralOverseerAttendancePage() {
           <BranchComparisonCard
             branchComparison={branchComparison}
             getExpressionLabel={getExpressionLabel}
-            groupLabel={groupOptions.find((item) => item.key === group)?.label}
+            groupLabel='Total attendance'
             service={service}
           />
         </section>
@@ -377,7 +333,7 @@ export function GeneralOverseerAttendancePage() {
           trendData={trendData}
           chartOptions={chartOptions}
           expressionLabel={getExpressionLabel(branch)}
-          groupLabel={groupOptions.find((item) => item.key === group)?.label}
+          groupLabel='Total attendance'
           service={service}
         />
       </section>

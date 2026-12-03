@@ -48,6 +48,11 @@ const AttendanceReportsPage = lazy(() =>
     default: module.AttendanceReportsPage,
   })),
 );
+const AttendanceStatisticsPage = lazy(() =>
+  import('./pages/Admin/shared/AttendanceStatisticsPage').then((module) => ({
+    default: module.AttendanceStatisticsPage,
+  })),
+);
 const BranchMediaOverviewPage = lazy(() =>
   import('./pages/Admin/branchMediaAdmin/BranchMediaOverviewPage').then(
     (module) => ({ default: module.BranchMediaOverviewPage }),
@@ -195,6 +200,16 @@ function App() {
                 }
               />
               <Route
+                path='admin/attendance-statistics'
+                element={
+                  <RequireRole
+                    roles={['general-overseer', 'headquater-media-admin']}
+                  >
+                    <AttendanceStatisticsPage />
+                  </RequireRole>
+                }
+              />
+              <Route
                 path='admin/branch-media-admin'
                 element={
                   <RequireRole roles={['branch-media-admin']}>
@@ -211,7 +226,7 @@ function App() {
                 }
               />
               <Route
-                path='admin/branch-media-admin/stats'
+                path='admin/branch-media-admin/attendance-statistics'
                 element={
                   <RequireRole roles={['branch-media-admin']}>
                     <BranchMediaStatsPage />

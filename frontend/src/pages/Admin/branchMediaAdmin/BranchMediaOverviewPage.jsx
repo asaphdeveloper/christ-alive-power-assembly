@@ -31,7 +31,7 @@ export function BranchMediaOverviewPage() {
         </header>
         <div className='branch-media-overview-links'>
           {overviewLinks.map(({ title, description, to, label, icon: Icon }) => (
-            <article className='branch-media-overview-card' key={title}>
+            <Link className='branch-media-overview-card' key={title} to={to} aria-label={label}>
               <span className='branch-media-overview-icon'>
                 <Icon size={19} aria-hidden='true' />
               </span>
@@ -39,10 +39,10 @@ export function BranchMediaOverviewPage() {
                 <h2>{title}</h2>
                 <p>{description}</p>
               </div>
-              <Link to={to} aria-label={label}>
-                <ArrowRight size={16} aria-hidden='true' />
-              </Link>
-            </article>
+              <span className='branch-media-overview-card-arrow' aria-hidden='true'>
+                <ArrowRight size={16} />
+              </span>
+            </Link>
           ))}
         </div>
       </section>

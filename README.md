@@ -46,16 +46,6 @@ in branch attendance page add stat cards showing Highest Attendace recorded in t
 
 what happens when i delete a branch
 
-when a new record is set send notification to the specific branch admin, hedquater admin, developer and headquater admin
-
-when a branch sends its attendance the headquater media admin and general overseer should receive a new notification about it.
-
-remove visitors attendance-count-field
-
-add loading spinner to send attendance button
-
-i want to fully implement the ability for the logged in branch media admin to send the attendance and the headquater media admin and also the general overseer shoould be able to see the sent attendance reocord.
-
 headquater should be able to record attendance
 headquater should have attendance stats page
 
@@ -65,6 +55,12 @@ What does “pending” mean? Is a report pending because a branch has not submi
 
 every branch be expected to report for each service day listed in the app, or does each branch have its own service schedule?
 
-reduce attendance-confirmation-actions buttons font-size to 14px instead of 16px do same for attendance-send-button
+fully implement the notification feature with both frontend and backend fully integrated.
 
-display attendance-week-history header span date in full
+<!-- FEATURES -->
+
+i want to implement notification feature, i want to list the diffrent scenarios when the notification should be sent. do not build yet just understand what i want first. and let me know if you do not understand any part:
+
+- when a branch sets a new attendance record for any of the service send a notification to the specific branch media admin, hedquater media admin, and general overseer in other words they should receive a new notification about it.
+
+i want to start working on the responsiveness of this app on smaller devices especially mobile phone.

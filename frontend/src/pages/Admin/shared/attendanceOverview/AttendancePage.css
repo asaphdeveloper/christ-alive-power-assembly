@@ -12,8 +12,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  padding: 6px 0 2px;
-  margin-bottom: 20px;
+  padding: 8px 0 2px;
 }
 .general-overseer-heading-copy {
   min-width: 0;
@@ -23,12 +22,6 @@
   font-weight: 700;
   letter-spacing: -0.03em;
 }
-.general-overseer-heading-copy > p {
-  margin-top: 6px;
-  color: #77837b;
-  font-size: 14px;
-}
-
 .go-attendance-controls {
   display: grid;
   grid-template-columns: repeat(3, max-content) max-content;
@@ -93,34 +86,6 @@
   border-radius: 9px;
   background: #fff;
   box-shadow: 0 12px 28px rgba(25, 43, 33, 0.12);
-}
-.admin-shell .go-filter-option {
-  display: flex;
-  width: 100%;
-  min-height: 34px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 6px;
-  background: #fff;
-  color: #3f4943;
-  text-align: left;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-.admin-shell .go-filter-option:not(:disabled):hover {
-  background: #f4f7f5;
-  filter: none;
-}
-.admin-shell .go-filter-option.is-selected {
-  background: var(--admin-primary-soft);
-  color: var(--admin-primary);
-}
-.go-filter-option svg {
-  flex: 0 0 auto;
 }
 .admin-shell .go-filter-reset {
   display: inline-flex;

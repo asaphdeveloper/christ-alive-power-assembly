@@ -39,6 +39,11 @@ const generalOverseerNavItems = [
     icon: ClipboardList,
   },
   {
+    label: 'Attendance statistics',
+    to: '/admin/attendance-statistics',
+    icon: ChartNoAxesCombined,
+  },
+  {
     label: 'Upload resources',
     to: '/admin/upload-resource',
     icon: Clapperboard,
@@ -54,8 +59,8 @@ const branchMediaAdminNavItems = [
     icon: ClipboardCheck,
   },
   {
-    label: 'Statistic',
-    to: '/admin/branch-media-admin/stats',
+    label: 'Attendance Statistics',
+    to: '/admin/branch-media-admin/attendance-statistics',
     icon: ChartNoAxesCombined,
   },
   { label: 'Public website', to: '/', icon: ExternalLink },
@@ -76,6 +81,11 @@ const headquaterMediaAdminNavItems = [
     label: 'Attendance reports',
     to: '/admin/attendance-reports',
     icon: ClipboardList,
+  },
+  {
+    label: 'Attendance statistics',
+    to: '/admin/attendance-statistics',
+    icon: ChartNoAxesCombined,
   },
   {
     label: 'Upload resources',

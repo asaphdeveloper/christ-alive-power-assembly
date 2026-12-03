@@ -38,6 +38,16 @@ router.delete(
   attendanceController.deleteBranchAttendance,
 );
 router.get(
+  '/statistics/branch',
+  authController.restrictTo('branch-media-admin'),
+  attendanceController.getBranchAttendanceStatistics,
+);
+router.get(
+  '/statistics',
+  authController.restrictTo('general-overseer', 'headquater-media-admin'),
+  attendanceController.getAllAttendanceStatistics,
+);
+router.get(
   '/reports',
   authController.restrictTo('general-overseer', 'headquater-media-admin'),
   attendanceController.getAttendanceReports,

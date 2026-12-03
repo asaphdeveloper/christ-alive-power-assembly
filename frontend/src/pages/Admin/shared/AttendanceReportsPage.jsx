@@ -50,7 +50,10 @@ export function AttendanceReportsPage() {
     apiFetch('/api/attendance/reports')
       .then(async (response) => {
         const result = await response.json();
-        if (!response.ok) throw new Error(result.message || 'Could not load attendance reports.');
+        if (!response.ok)
+          throw new Error(
+            result.message || 'Could not load attendance reports.',
+          );
         return result.data;
       })
       .then((data) => {
@@ -60,9 +63,16 @@ export function AttendanceReportsPage() {
         setServiceDays(data.serviceDays);
         setExpectedCount(data.expectedCount);
       })
-      .catch((error) => { if (active) setPageError(error.message || 'Could not load attendance reports.'); })
-      .finally(() => { if (active) setIsLoading(false); });
-    return () => { active = false; };
+      .catch((error) => {
+        if (active)
+          setPageError(error.message || 'Could not load attendance reports.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
   useEffect(() => {
     if (openMenuId === null) return undefined;
@@ -91,11 +101,7 @@ export function AttendanceReportsPage() {
         statusFilter === 'all' ? true : report.status === statusFilter,
       )
       .filter((report) => report.service === serviceFilter)
-      .filter((report) =>
-        `${report.branch} ${report.service} ${report.submittedBy}`
-          .toLowerCase()
-          .includes(normalizedQuery),
-      )
+        .filter((report) => report.branch.toLowerCase().includes(normalizedQuery))
       .sort((first, second) =>
         sortBy === 'attendance'
           ? second.total - first.total
@@ -114,7 +120,11 @@ export function AttendanceReportsPage() {
     ? Math.min((receivedCount / expectedCount) * 100, 100)
     : 0;
   const totalAttendance = reports.reduce(
-    (sum, report) => sum + (report.isCurrentlyExpected && report.status !== 'Pending' ? report.total : 0),
+    (sum, report) =>
+      sum +
+      (report.isCurrentlyExpected && report.status !== 'Pending'
+        ? report.total
+        : 0),
     0,
   );
 
@@ -122,14 +132,23 @@ export function AttendanceReportsPage() {
     setIsAcknowledging(true);
     setPageError('');
     try {
-      const response = await apiFetch(`/api/attendance/reports/${report.id}/acknowledge`, { method: 'PATCH' });
+      const response = await apiFetch(
+        `/api/attendance/reports/${report.id}/acknowledge`,
+        { method: 'PATCH' },
+      );
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || 'Could not acknowledge this report.');
-      setReports((current) => current.map((item) => item.id === report.id
-        ? { ...item, ...result.data.report }
-        : item));
+      if (!response.ok)
+        throw new Error(result.message || 'Could not acknowledge this report.');
+      setReports((current) =>
+        current.map((item) =>
+          item.id === report.id ? { ...item, ...result.data.report } : item,
+        ),
+      );
       setOpenMenuId(null);
-      setAcknowledgementToast({ id: Date.now(), message: `${report.branch} ${report.service.toLowerCase()} attendance acknowledged.` });
+      setAcknowledgementToast({
+        id: Date.now(),
+        message: `${report.branch} ${report.service.toLowerCase()} attendance acknowledged.`,
+      });
     } catch (error) {
       setPageError(error.message || 'Could not acknowledge this report.');
     } finally {
@@ -236,7 +255,14 @@ export function AttendanceReportsPage() {
                       aria-pressed={serviceFilter === service}
                       onClick={() => setServiceFilter(service)}
                     >
-                      {{ Sunday: 'Sun', Monday: 'Mon', Wednesday: 'Wed', Friday: 'Fri' }[service]}
+                      {
+                        {
+                          Sunday: 'Sun',
+                          Monday: 'Mon',
+                          Wednesday: 'Wed',
+                          Friday: 'Fri',
+                        }[service]
+                      }
                     </button>
                   ))}
               </div>
@@ -248,8 +274,8 @@ export function AttendanceReportsPage() {
                   type='search'
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
-                  placeholder='Search branch or submitter'
-                  aria-label='Search branch or submitter'
+                  placeholder='Search Branch or submitter'
+                  aria-label='Search Branch or submitter'
                 />
               </label>
               <AdminFilterDropdown
@@ -289,154 +315,174 @@ export function AttendanceReportsPage() {
             </div>
           </div>
 
-          {pageError && <p className='attendance-reports-error' role='alert'>{pageError}</p>}
+          {pageError && (
+            <p className='attendance-reports-error' role='alert'>
+              {pageError}
+            </p>
+          )}
           {isLoading ? (
-            <div className='attendance-reports-loading' role='status' aria-live='polite'>
+            <div
+              className='attendance-reports-loading'
+              role='status'
+              aria-live='polite'
+            >
               <LoadingSpinner />
               <span>Loading attendance reports…</span>
             </div>
-          ) : <div
-            className={`attendance-report-cards${filteredReports.length === 0 ? ' is-empty' : ''}`}
-            aria-live='polite'
-          >
-            {filteredReports.map((report) => (
-              <article
-                className={`attendance-report-card${report.status === 'Pending' ? ' is-pending' : ''}`}
-                key={report.id}
-              >
-                <div
-                  className={`attendance-report-card-banner ${report.status === 'Pending' ? 'is-pending' : ''}`}
+          ) : (
+            <div
+              className={`attendance-report-cards${filteredReports.length === 0 ? ' is-empty' : ''}`}
+              aria-live='polite'
+            >
+              {filteredReports.map((report) => (
+                <article
+                  className={`attendance-report-card${report.status === 'Pending' ? ' is-pending' : ''}`}
+                  key={report.id}
                 >
-                  {report.status === 'Received' && (
-                    <>
-                      <button
-                        className='attendance-report-card-actions'
-                        type='button'
-                        aria-label={`More actions for ${report.branch} ${report.service} report`}
-                        title='More actions'
-                        aria-haspopup='menu'
-                        aria-expanded={openMenuId === report.id}
-                        onClick={() =>
-                          setOpenMenuId((current) =>
-                            current === report.id ? null : report.id,
-                          )
-                        }
-                      >
-                        <MoreVertical size={18} aria-hidden='true' />
-                      </button>
-                      {openMenuId === report.id && (
-                        <div
-                          className='attendance-report-card-menu'
-                          role='menu'
-                        >
-                          <button
-                            type='button'
-                            role='menuitem'
-                            disabled={isAcknowledging}
-                            aria-busy={isAcknowledging}
-                            onClick={() => acknowledgeReport(report)}
-                          >
-                            {isAcknowledging ? (
-                              <LoadingSpinner size='small' />
-                            ) : (
-                              <CheckCheck size={15} aria-hidden='true' />
-                            )}
-                            {isAcknowledging ? 'Acknowledging…' : 'Acknowledge'}
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                  <span
-                    className='attendance-report-card-banner-icon'
-                    aria-hidden='true'
+                  <div
+                    className={`attendance-report-card-banner ${report.status === 'Pending' ? 'is-pending' : ''}`}
                   >
-                    <ClipboardList size={22} />
-                  </span>
-                  <h3 className='attendance-report-card-title'>
-                    {report.branch}
-                  </h3>
-                </div>
-                <div className='attendance-report-card-copy'>
-                  {report.status === 'Pending' ? (
+                    {report.status === 'Received' && (
+                      <>
+                        <button
+                          className='attendance-report-card-actions'
+                          type='button'
+                          aria-label={`More actions for ${report.branch} ${report.service} report`}
+                          title='More actions'
+                          aria-haspopup='menu'
+                          aria-expanded={openMenuId === report.id}
+                          onClick={() =>
+                            setOpenMenuId((current) =>
+                              current === report.id ? null : report.id,
+                            )
+                          }
+                        >
+                          <MoreVertical size={18} aria-hidden='true' />
+                        </button>
+                        {openMenuId === report.id && (
+                          <div
+                            className='attendance-report-card-menu'
+                            role='menu'
+                          >
+                            <button
+                              type='button'
+                              role='menuitem'
+                              disabled={isAcknowledging}
+                              aria-busy={isAcknowledging}
+                              onClick={() => acknowledgeReport(report)}
+                            >
+                              {isAcknowledging ? (
+                                <LoadingSpinner size='small' />
+                              ) : (
+                                <CheckCheck size={15} aria-hidden='true' />
+                              )}
+                              {isAcknowledging
+                                ? 'Acknowledging…'
+                                : 'Acknowledge'}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
                     <span
-                      className='attendance-report-card-pending-icon'
-                      aria-label='Pending report'
+                      className='attendance-report-card-banner-icon'
+                      aria-hidden='true'
                     >
-                      <SquareExclamationPoint size={26} aria-hidden='true' />
+                      <ClipboardList size={22} />
                     </span>
-                  ) : (
-                    <span className='attendance-report-service'>
-                      {report.service.toUpperCase()} SERVICE
-                    </span>
-                  )}
+                    <h3 className='attendance-report-card-title'>
+                      {report.branch}
+                    </h3>
+                  </div>
+                  <div className='attendance-report-card-copy'>
+                    {report.status === 'Pending' ? (
+                      <span
+                        className='attendance-report-card-pending-icon'
+                        aria-label='Pending report'
+                      >
+                        <SquareExclamationPoint size={26} aria-hidden='true' />
+                      </span>
+                    ) : (
+                      <span className='attendance-report-service'>
+                        {report.service.toUpperCase()} SERVICE
+                      </span>
+                    )}
 
+                    {report.status !== 'Pending' && (
+                      <div className='attendance-report-copy-total'>
+                        {/* <span>Total people</span> */}
+                        <strong>{report.total.toLocaleString()}</strong>
+                      </div>
+                    )}
+                  </div>
                   {report.status !== 'Pending' && (
-                    <div className='attendance-report-copy-total'>
-                      {/* <span>Total people</span> */}
-                      <strong>{report.total.toLocaleString()}</strong>
+                    <div className='attendance-report-card-attendance'>
+                      <dl className='attendance-report-demographics'>
+                        {[
+                          { label: 'Men', value: report.men, color: 'green' },
+                          {
+                            label: 'Women',
+                            value: report.women,
+                            color: 'amber',
+                          },
+                          {
+                            label: 'Youth',
+                            value: report.youth,
+                            color: 'blue',
+                          },
+                          {
+                            label: 'Children',
+                            value: report.children,
+                            color: 'gray',
+                          },
+                        ].map(({ label, value, color }) => (
+                          <div className={`is-${color}`} key={label}>
+                            <dt>
+                              <span aria-hidden='true' />
+                              {label}
+                            </dt>
+                            <dd>{value}</dd>
+                            <dd className='attendance-report-demographics-percent'>
+                              {report.total > 0
+                                ? `${Math.round((value / report.total) * 100)}%`
+                                : '0%'}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
                     </div>
                   )}
-                </div>
-                {report.status !== 'Pending' && (
-                  <div className='attendance-report-card-attendance'>
-                    <dl className='attendance-report-demographics'>
-                      {[
-                        { label: 'Men', value: report.men, color: 'green' },
-                        { label: 'Women', value: report.women, color: 'amber' },
-                        { label: 'Youth', value: report.youth, color: 'blue' },
-                        {
-                          label: 'Children',
-                          value: report.children,
-                          color: 'gray',
-                        },
-                      ].map(({ label, value, color }) => (
-                        <div className={`is-${color}`} key={label}>
-                          <dt>
-                            <span aria-hidden='true' />
-                            {label}
-                          </dt>
-                          <dd>{value}</dd>
-                          <dd className='attendance-report-demographics-percent'>
-                            {report.total > 0
-                              ? `${Math.round((value / report.total) * 100)}%`
-                              : '0%'}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                )}
-                <footer className='attendance-report-card-meta'>
-                  {report.status === 'Pending' ? (
-                    <span className='attendance-report-service'>
-                      {report.service.toUpperCase()} SERVICE
-                    </span>
-                  ) : (
-                    <span className='attendance-report-card-date'>
-                      Service date · {formatDate(report.date)}
-                    </span>
-                  )}
-                  <span
-                    className={`attendance-report-status ${report.status === 'Pending' ? 'is-pending' : 'is-received'}`}
-                  >
+                  <footer className='attendance-report-card-meta'>
                     {report.status === 'Pending' ? (
-                      <SquareExclamationPoint size={13} aria-hidden='true' />
+                      <span className='attendance-report-service'>
+                        {report.service.toUpperCase()} SERVICE
+                      </span>
                     ) : (
-                      <BadgeCheck size={13} aria-hidden='true' />
+                      <span className='attendance-report-card-date'>
+                        Service date · {formatDate(report.date)}
+                      </span>
                     )}
-                    {report.status}
-                  </span>
-                </footer>
-              </article>
-            ))}
-            {filteredReports.length === 0 && (
-              <div className='attendance-reports-empty'>
-                <img src={emptyIllustration} alt='' aria-hidden='true' />
-                <h2>No reports for the currently due service days</h2>
-              </div>
-            )}
-          </div>}
+                    <span
+                      className={`attendance-report-status ${report.status === 'Pending' ? 'is-pending' : 'is-received'}`}
+                    >
+                      {report.status === 'Pending' ? (
+                        <SquareExclamationPoint size={13} aria-hidden='true' />
+                      ) : (
+                        <BadgeCheck size={13} aria-hidden='true' />
+                      )}
+                      {report.status}
+                    </span>
+                  </footer>
+                </article>
+              ))}
+              {filteredReports.length === 0 && (
+                <div className='attendance-reports-empty'>
+                  <img src={emptyIllustration} alt='' aria-hidden='true' />
+                  <h2>No reports for the currently due service days</h2>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       </section>
     </AdminLayout>

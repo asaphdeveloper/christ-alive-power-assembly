@@ -37,6 +37,10 @@ const pages = {
     'Branch Attendance Reports | Christ Alive Power Assembly',
     'Review attendance reports submitted by Christ Alive Power Assembly branches.',
   ],
+  '/admin/attendance-statistics': [
+    'Attendance Statistics | Christ Alive Power Assembly',
+    'Review the highest recorded attendance for every Christ Alive Power Assembly branch.',
+  ],
   '/admin/branch-media-admin': [
     'Branch Media Admin | Christ Alive Power Assembly',
     'Branch Media Admin workspace for Christ Alive Power Assembly.',
