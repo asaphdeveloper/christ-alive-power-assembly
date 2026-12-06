@@ -16,6 +16,7 @@ import { useAuth } from '../../../auth/useAuth';
 import emptyIllustration from '../../../assets/images/empty.svg';
 import { AdminFilterDropdown } from '../../../components/Admin/shared/AdminFilterDropdown';
 import { apiFetch } from '../../../utils/api';
+import './AttendanceServiceTabs.css';
 import './AttendanceReportsPage.css';
 
 const formatDate = (value) =>
@@ -28,8 +29,8 @@ const formatDate = (value) =>
 export function AttendanceReportsPage() {
   const { admin } = useAuth();
   const workspace =
-    admin?.role === 'headquater-media-admin'
-      ? 'headquater-media-admin'
+    admin?.role === 'head-of-media'
+      ? 'head-of-media'
       : 'general-overseer';
   const [query, setQuery] = useState('');
   const [branchFilter, setBranchFilter] = useState('all');

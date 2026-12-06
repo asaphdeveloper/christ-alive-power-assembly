@@ -172,8 +172,6 @@ export const submitBranchAttendance = async (req, res, next) => {
       await notifyAttendanceSubmitted({
         branch: req.admin.branch.name,
         service: record.serviceDay,
-        date: record.serviceDate,
-        total: record.total,
       });
     } catch (notificationError) {
       console.error('Could not create attendance submission notifications:', notificationError);
@@ -294,9 +292,7 @@ export const acknowledgeAttendanceReport = async (req, res, next) => {
       try {
         await notifyAttendanceAcknowledged({
           branchId: report.branch,
-          branch: branch.name,
           service: report.serviceDay,
-          date: report.serviceDate,
         });
       } catch (notificationError) {
         console.error('Could not create attendance acknowledgment notification:', notificationError);

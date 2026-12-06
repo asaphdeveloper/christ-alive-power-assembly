@@ -19,9 +19,9 @@ router.get(
 );
 
 router.get(
-  '/headquater-media-admin',
-  authController.restrictTo('headquater-media-admin'),
-  adminController.getAdminWorkspace('headquater-media-admin'),
+  '/head-of-media',
+  authController.restrictTo('head-of-media'),
+  adminController.getAdminWorkspace('head-of-media'),
 );
 router.get(
   '/general-overseer',

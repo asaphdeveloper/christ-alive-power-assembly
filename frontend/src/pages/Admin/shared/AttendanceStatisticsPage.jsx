@@ -4,6 +4,7 @@ import { AdminLayout } from '../AdminLayout';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { useAuth } from '../../../auth/useAuth';
 import { apiFetch } from '../../../utils/api';
+import './AttendanceServiceTabs.css';
 import './AttendanceStatisticsPage.css';
 
 const formatDate = (value) =>
@@ -23,8 +24,8 @@ const serviceLabels = {
 export function AttendanceStatisticsPage() {
   const { admin } = useAuth();
   const workspace =
-    admin?.role === 'headquater-media-admin'
-      ? 'headquater-media-admin'
+    admin?.role === 'head-of-media'
+      ? 'head-of-media'
       : 'general-overseer';
   const [branches, setBranches] = useState([]);
   const [statistics, setStatistics] = useState([]);

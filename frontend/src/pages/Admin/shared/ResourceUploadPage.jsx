@@ -60,7 +60,7 @@ const initialResources = [
 
 const hymnDraftStorageKey = 'sunday-hymn-draft';
 
-export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
+export function ResourceUploadPage({ workspace = 'head-of-media' }) {
   const [resources, setResources] = useState(initialResources);
   const [uploadTarget, setUploadTarget] = useState(initialResources[0].id);
   const [selectedFile, setSelectedFile] = useState(null);
@@ -514,10 +514,10 @@ export function ResourceUploadPage({ workspace = 'headquater-media-admin' }) {
     <AdminLayout workspace={workspace} pageTitle='Media resources'>
       <section
         className='branch-media-admin-page'
-        aria-labelledby='headquater-media-admin-title'
+        aria-labelledby='head-of-media-title'
       >
         <header className='branch-media-admin-heading'>
-          <h1 id='headquater-media-admin-title'>Media resources</h1>
+          <h1 id='head-of-media-title'>Media resources</h1>
         </header>
         <div className='branch-media-admin-layout'>
           <form className='branch-media-upload-panel' onSubmit={handleUpload}>

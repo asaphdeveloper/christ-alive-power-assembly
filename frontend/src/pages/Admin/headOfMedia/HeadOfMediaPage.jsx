@@ -1,10 +1,10 @@
 import { ResourceUploadPage } from '../shared/ResourceUploadPage';
 import { useAuth } from '../../../auth/useAuth';
 
-export function HeadquaterMediaAdminPage() {
+export function HeadOfMediaPage() {
   const { admin } = useAuth();
   const workspace = admin?.role === 'general-overseer'
     ? 'general-overseer'
-    : 'headquater-media-admin';
+    : 'head-of-media';
   return <ResourceUploadPage workspace={workspace} />;
 }

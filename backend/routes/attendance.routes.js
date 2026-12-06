@@ -44,16 +44,16 @@ router.get(
 );
 router.get(
   '/statistics',
-  authController.restrictTo('general-overseer', 'headquater-media-admin'),
+  authController.restrictTo('general-overseer', 'head-of-media'),
   attendanceController.getAllAttendanceStatistics,
 );
 router.get(
   '/reports',
-  authController.restrictTo('general-overseer', 'headquater-media-admin'),
+  authController.restrictTo('general-overseer', 'head-of-media'),
   attendanceController.getAttendanceReports,
 );
 router.patch(
   '/reports/:id/acknowledge',
-  authController.restrictTo('general-overseer', 'headquater-media-admin'),
+  authController.restrictTo('general-overseer', 'head-of-media'),
   attendanceController.acknowledgeAttendanceReport,
 );

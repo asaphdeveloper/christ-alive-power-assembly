@@ -117,7 +117,7 @@ export const deleteAdmin = async (req, res, next) => {
     if (req.params.id === req.admin.id) {
       return next(new AppError('You cannot delete your own admin account', 400));
     }
-    const protectedRoles = ['developer', 'general-overseer', 'headquater-media-admin'];
+    const protectedRoles = ['developer', 'general-overseer', 'head-of-media'];
     const targetAdmin = await Admin.findById(req.params.id);
     if (!targetAdmin) return next(new AppError('Admin not found', 404));
     if (protectedRoles.includes(targetAdmin.role)) {

@@ -4,7 +4,7 @@ import Admin from '../models/admin.model.js';
 
 dotenv.config({ path: './.env' });
 
-const createHeadquaterMediaAdmin = async () => {
+const createHeadOfMedia = async () => {
   try {
     const environment = process.env.NODE_ENV || 'development';
     const connectionString = process.env.MONGODB_URI || (
@@ -16,10 +16,12 @@ const createHeadquaterMediaAdmin = async () => {
       throw new Error(`Set MONGODB_URI or DATABASE_${environment === 'production' ? 'PRODUCTION' : 'DEVELOPMENT'} in backend/.env.`);
     }
 
-    const { INITIAL_HEADQUATER_ADMIN_NAME, INITIAL_HEADQUATER_ADMIN_USERNAME, INITIAL_HEADQUATER_ADMIN_PASSWORD } = process.env;
-    if (!INITIAL_HEADQUATER_ADMIN_NAME || !INITIAL_HEADQUATER_ADMIN_USERNAME || !INITIAL_HEADQUATER_ADMIN_PASSWORD) {
+    const initialAdminName = process.env.INITIAL_HEAD_OF_MEDIA_NAME;
+    const initialAdminUsername = process.env.INITIAL_HEAD_OF_MEDIA_USERNAME;
+    const initialAdminPassword = process.env.INITIAL_HEAD_OF_MEDIA_PASSWORD;
+    if (!initialAdminName || !initialAdminUsername || !initialAdminPassword) {
       throw new Error(
-        'Set INITIAL_HEADQUATER_ADMIN_NAME, INITIAL_HEADQUATER_ADMIN_USERNAME, and INITIAL_HEADQUATER_ADMIN_PASSWORD in backend/.env.',
+        'Set INITIAL_HEAD_OF_MEDIA_NAME, INITIAL_HEAD_OF_MEDIA_USERNAME, and INITIAL_HEAD_OF_MEDIA_PASSWORD in backend/.env.',
       );
     }
 
@@ -33,31 +35,31 @@ const createHeadquaterMediaAdmin = async () => {
       console.log(`Removed obsolete admin index: ${legacyEmailIndex.name}.`);
     }
 
-    const existingAdmin = await Admin.findOne({ role: 'headquater-media-admin' });
+    const existingAdmin = await Admin.findOne({ role: 'head-of-media' });
     if (existingAdmin) {
-      console.log('A Headquater Media Admin account already exists.');
+      console.log('A Head Of Media account already exists.');
       return;
     }
 
-    const username = INITIAL_HEADQUATER_ADMIN_USERNAME.trim().toLowerCase();
+    const username = initialAdminUsername.trim().toLowerCase();
     if (await Admin.exists({ username })) {
       throw new Error('This email already belongs to another admin.');
     }
 
     await Admin.create({
-      name: INITIAL_HEADQUATER_ADMIN_NAME.trim(),
+      name: initialAdminName.trim(),
       username,
-      role: 'headquater-media-admin',
-      password: INITIAL_HEADQUATER_ADMIN_PASSWORD,
+      role: 'head-of-media',
+      password: initialAdminPassword,
     });
 
-    console.log('Headquater Media Admin account created successfully.');
+    console.log('Head Of Media account created successfully.');
   } catch (error) {
-    console.error('Headquater Media Admin creation failed:', error.message);
+    console.error('Head Of Media creation failed:', error.message);
     process.exitCode = 1;
   } finally {
     if (mongoose.connection.readyState !== 0) await mongoose.disconnect();
   }
 };
 
-createHeadquaterMediaAdmin();
+createHeadOfMedia();

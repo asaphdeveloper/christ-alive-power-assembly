@@ -47,8 +47,8 @@ const getTotal = (record) =>
 export function GeneralOverseerAttendancePage() {
   const { admin } = useAuth();
   const workspace =
-    admin?.role === 'headquater-media-admin'
-      ? 'headquater-media-admin'
+    admin?.role === 'head-of-media'
+      ? 'head-of-media'
       : 'general-overseer';
   const [branch, setBranch] = useState('All branches');
   const [service, setService] = useState(serviceDays[0]);

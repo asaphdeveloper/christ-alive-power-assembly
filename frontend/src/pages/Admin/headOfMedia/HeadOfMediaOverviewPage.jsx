@@ -1,7 +1,7 @@
 import { ArrowRight, ChartNoAxesCombined, Clapperboard } from 'lucide-react';
 import { Link } from 'react-router';
 import { AdminLayout } from '../AdminLayout';
-import './HeadquaterOverviewPage.css';
+import './HeadOfMediaOverviewPage.css';
 
 const overviewLinks = [
   {
@@ -18,23 +18,23 @@ const overviewLinks = [
   },
 ];
 
-export function HeadquaterOverviewPage() {
+export function HeadOfMediaOverviewPage() {
   return (
     <AdminLayout
-      workspace='headquater-media-admin'
+      workspace='head-of-media'
       pageTitle='Overview'
       showWelcomeBanner
     >
       <section
-        className='headquater-overview-page'
-        aria-labelledby='headquater-overview-label'
+        className='head-of-media-overview-page'
+        aria-labelledby='head-of-media-overview-label'
       >
         <header>
-          <p id='headquater-overview-label'>HEADQUARTER MEDIA</p>
+          <p id='head-of-media-overview-label'>HEADQUARTER MEDIA</p>
         </header>
-        <div className='headquater-overview-links'>
+        <div className='head-of-media-overview-links'>
           {overviewLinks.map(({ title, description, to, icon: Icon }) => (
-            <Link className='headquater-overview-card' key={title} to={to} aria-label={`Open ${title}`}>
+            <Link className='head-of-media-overview-card' key={title} to={to} aria-label={`Open ${title}`}>
               <span>
                 <Icon size={19} aria-hidden='true' />
               </span>
@@ -42,7 +42,7 @@ export function HeadquaterOverviewPage() {
                 <h2>{title}</h2>
                 <p>{description}</p>
               </div>
-              <span className='headquater-overview-card-arrow' aria-hidden='true'>
+              <span className='head-of-media-overview-card-arrow' aria-hidden='true'>
                 <ArrowRight size={16} />
               </span>
             </Link>

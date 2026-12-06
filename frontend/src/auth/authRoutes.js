@@ -1,6 +1,6 @@
 export const adminLandingRoutes = {
   developer: '/admin/developer/overview',
   'general-overseer': '/admin/general-overseer',
-  'headquater-media-admin': '/admin/headquater-media-admin/overview',
+  'head-of-media': '/admin/head-of-media/overview',
   'branch-media-admin': '/admin/branch-media-admin',
 };

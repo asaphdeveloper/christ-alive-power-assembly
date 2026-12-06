@@ -66,10 +66,10 @@ const branchMediaAdminNavItems = [
   { label: 'Public website', to: '/', icon: ExternalLink },
 ];
 
-const headquaterMediaAdminNavItems = [
+const headOfMediaNavItems = [
   {
     label: 'Overview',
-    to: '/admin/headquater-media-admin/overview',
+    to: '/admin/head-of-media/overview',
     icon: LayoutDashboard,
   },
   {
@@ -112,9 +112,9 @@ const workspaces = {
     profileName: 'Branch Media Admin',
     brandName: 'CAPA BAUCHI',
   },
-  'headquater-media-admin': {
-    navItems: headquaterMediaAdminNavItems,
-    homeTo: '/admin/headquater-media-admin/overview',
+  'head-of-media': {
+    navItems: headOfMediaNavItems,
+    homeTo: '/admin/head-of-media/overview',
     profileName: 'Head Of Media',
   },
 };
@@ -143,12 +143,12 @@ const welcomeDetails = {
     facts: ['Your assigned branch', 'Manage your local branch'],
     icon: Clapperboard,
   },
-  'headquater-media-admin': {
-    kicker: 'HEADQUARTER MEDIA WORKSPACE',
-    title: 'Welcome to Headquarter Media',
+  'head-of-media': {
+    kicker: 'HEAD OF MEDIA WORKSPACE',
+    title: 'Welcome, Head Of Media',
     description:
-      'Manage media and service resources for the wider church community.',
-    facts: ['Headquarter Branch', 'Church-wide resources'],
+      'Manage church-wide media resources and review attendance across branches.',
+    facts: ['Church-wide media', 'Attendance and resources'],
     icon: Clapperboard,
   },
 };
@@ -201,7 +201,7 @@ export function AdminLayout({
     navItems,
     homeTo,
     profileName,
-    brandName = 'CAPA BAUCHI',
+    brandName = 'CAPA',
   } = workspaces[workspace] ?? workspaces.developer;
   const currentPage =
     navItems.find((item) => item.to === pathname)?.label ?? pageTitle;

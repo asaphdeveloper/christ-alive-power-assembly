@@ -1,0 +1,36 @@
+.attendance-report-service-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  border: 1px solid #e4eae6;
+  border-radius: 10px;
+  background: #f7f9f8;
+}
+
+.attendance-report-service-tab {
+  min-height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #718078;
+  font: inherit;
+  font-size: 12px !important;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+
+.attendance-report-service-tab.is-active {
+  background: #fff;
+  color: #087f5b;
+  box-shadow: 0 1px 3px rgba(27, 54, 38, 0.12);
+}
+
+@media (max-width: 560px) {
+  .attendance-report-service-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

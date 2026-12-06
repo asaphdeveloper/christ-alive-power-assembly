@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "cross-env NODE_ENV=development nodemon server.js",
     "start": "cross-env NODE_ENV=production nodemon server.js",
-    "create:headquater-media-admin": "node scripts/createHeadquaterMediaAdmin.js",
+    "create:head-of-media": "node scripts/createHeadOfMedia.js",
     "create:general-overseer": "node scripts/createGeneralOverseer.js"
   },
   "dependencies": {

@@ -10,7 +10,7 @@ import './LoginPage.css';
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { admin, isLoading: isCheckingSession, signIn } = useAuth();
+  const { admin, isLoading: isCheckingSession, signIn, signOut } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState(location.state?.message || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -22,9 +22,15 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!submittedLogin.current && !isCheckingSession && admin) {
-      navigate(adminLandingRoutes[admin.role] || '/admin/developer/overview', { replace: true });
+      const landingRoute = adminLandingRoutes[admin.role];
+      if (landingRoute) {
+        navigate(landingRoute, { replace: true });
+      } else {
+        setMessage(`This account has an unsupported role (${admin.role}). Ask a developer to update the account role.`);
+        void signOut();
+      }
     }
-  }, [admin, isCheckingSession, navigate]);
+  }, [admin, isCheckingSession, navigate, signOut]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -50,10 +56,13 @@ export function LoginPage() {
     submittedLogin.current = true;
     try {
       const signedInAdmin = await signIn(credentials);
-      navigate(
-        adminLandingRoutes[signedInAdmin.role] || '/admin/developer/overview',
-        { replace: true },
-      );
+      const landingRoute = adminLandingRoutes[signedInAdmin.role];
+      if (!landingRoute) {
+        await signOut();
+        setMessage(`This account has an unsupported role (${signedInAdmin.role}). Ask a developer to update the account role.`);
+        return;
+      }
+      navigate(landingRoute, { replace: true });
     } catch (error) {
       setMessage(error instanceof TypeError
         ? 'Could not connect to the sign-in service. Check your connection and try again.'

@@ -31,6 +31,18 @@ export const getNotifications = async (req, res, next) => {
   }
 };
 
+export const deleteAllNotifications = async (req, res, next) => {
+  try {
+    const result = await Notification.deleteMany({ recipient: req.admin._id });
+    res.status(200).json({
+      status: 'success',
+      data: { deletedCount: result.deletedCount },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const markNotificationRead = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {

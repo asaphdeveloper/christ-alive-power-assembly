@@ -68,14 +68,14 @@ const BranchMediaStatsPage = lazy(() =>
     (module) => ({ default: module.BranchMediaStatsPage }),
   ),
 );
-const HeadquaterMediaAdminPage = lazy(() =>
-  import('./pages/Admin/headquaterMediaAdmin/HeadquaterMediaAdminPage').then(
-    (module) => ({ default: module.HeadquaterMediaAdminPage }),
+const HeadOfMediaPage = lazy(() =>
+  import('./pages/Admin/headOfMedia/HeadOfMediaPage').then(
+    (module) => ({ default: module.HeadOfMediaPage }),
   ),
 );
-const HeadquaterOverviewPage = lazy(() =>
-  import('./pages/Admin/headquaterMediaAdmin/HeadquaterOverviewPage').then(
-    (module) => ({ default: module.HeadquaterOverviewPage }),
+const HeadOfMediaOverviewPage = lazy(() =>
+  import('./pages/Admin/headOfMedia/HeadOfMediaOverviewPage').then(
+    (module) => ({ default: module.HeadOfMediaOverviewPage }),
   ),
 );
 const AdminsPage = lazy(() =>
@@ -183,7 +183,7 @@ function App() {
                 path='admin/attendance-overview'
                 element={
                   <RequireRole
-                    roles={['general-overseer', 'headquater-media-admin']}
+                    roles={['general-overseer', 'head-of-media']}
                   >
                     <GeneralOverseerAttendancePage />
                   </RequireRole>
@@ -193,7 +193,7 @@ function App() {
                 path='admin/attendance-reports'
                 element={
                   <RequireRole
-                    roles={['general-overseer', 'headquater-media-admin']}
+                    roles={['general-overseer', 'head-of-media']}
                   >
                     <AttendanceReportsPage />
                   </RequireRole>
@@ -203,7 +203,7 @@ function App() {
                 path='admin/attendance-statistics'
                 element={
                   <RequireRole
-                    roles={['general-overseer', 'headquater-media-admin']}
+                    roles={['general-overseer', 'head-of-media']}
                   >
                     <AttendanceStatisticsPage />
                   </RequireRole>
@@ -237,17 +237,17 @@ function App() {
                 path='admin/upload-resource'
                 element={
                   <RequireRole
-                    roles={['headquater-media-admin', 'general-overseer']}
+                    roles={['head-of-media', 'general-overseer']}
                   >
-                    <HeadquaterMediaAdminPage />
+                    <HeadOfMediaPage />
                   </RequireRole>
                 }
               />
               <Route
-                path='admin/headquater-media-admin/overview'
+                path='admin/head-of-media/overview'
                 element={
-                  <RequireRole roles={['headquater-media-admin']}>
-                    <HeadquaterOverviewPage />
+                  <RequireRole roles={['head-of-media']}>
+                    <HeadOfMediaOverviewPage />
                   </RequireRole>
                 }
               />

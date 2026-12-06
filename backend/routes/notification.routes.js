@@ -6,5 +6,6 @@ export const router = express.Router();
 
 router.use(authController.authenticate);
 router.get('/', notificationController.getNotifications);
+router.delete('/all', notificationController.deleteAllNotifications);
 router.patch('/read-all', notificationController.markAllNotificationsRead);
 router.patch('/:id/read', notificationController.markNotificationRead);

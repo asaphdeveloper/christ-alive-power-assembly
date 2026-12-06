@@ -7,6 +7,7 @@ import {
   CircleHelp,
   LogOut,
   CheckCheck,
+  Trash2,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import './AdminHeader.css';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { ConfirmationModal } from '../../components/Admin/ConfirmationModal';
 import { apiFetch } from '../../utils/api';
 
 function formatNotificationDate(value) {
@@ -22,9 +24,11 @@ function formatNotificationDate(value) {
   if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat('en-NG', {
     day: 'numeric',
-    month: 'short',
+    month: 'long',
+    year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    hour12: true,
   }).format(date);
 }
 
@@ -35,6 +39,8 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(true);
   const [isMarkingAllRead, setIsMarkingAllRead] = useState(false);
+  const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+  const [isClearingAll, setIsClearingAll] = useState(false);
   const [notificationError, setNotificationError] = useState('');
   const accountMenuRef = useRef(null);
   const notificationsRef = useRef(null);
@@ -136,6 +142,25 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
     }
   }
 
+  async function clearAllNotifications() {
+    if (isClearingAll || notifications.length === 0) return;
+    setIsClearingAll(true);
+    try {
+      const response = await apiFetch('/api/notifications/all', { method: 'DELETE' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Could not delete notifications.');
+      setNotifications([]);
+      setUnreadCount(0);
+      setNotificationError('');
+      setIsConfirmingClear(false);
+    } catch (error) {
+      setNotificationError(error.message || 'Could not delete notifications.');
+      setIsConfirmingClear(false);
+    } finally {
+      setIsClearingAll(false);
+    }
+  }
+
   return (
     <header className='admin-topbar'>
       <button
@@ -182,10 +207,16 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
           <section className='admin-notifications-panel' role='dialog' aria-label='Notifications'>
             <header className='admin-notifications-heading'>
               <h2>Notifications</h2>
-              <button type='button' disabled={!unreadCount || isMarkingAllRead} onClick={markAllNotificationsRead}>
-                {isMarkingAllRead ? <LoadingSpinner size='small' /> : <CheckCheck size={14} aria-hidden='true' />}
-                {isMarkingAllRead ? 'Updating…' : 'Mark all read'}
-              </button>
+              <div className='admin-notifications-actions'>
+                <button type='button' disabled={!unreadCount || isMarkingAllRead || isClearingAll} onClick={markAllNotificationsRead}>
+                  {isMarkingAllRead ? <LoadingSpinner size='small' /> : <CheckCheck size={14} aria-hidden='true' />}
+                  {isMarkingAllRead ? 'Updating…' : 'Mark all read'}
+                </button>
+                <button type='button' disabled={!notifications.length || isMarkingAllRead || isClearingAll} onClick={() => setIsConfirmingClear(true)}>
+                  <Trash2 size={14} aria-hidden='true' />
+                  Clear all
+                </button>
+              </div>
             </header>
             {notificationError && <p className='admin-notifications-error' role='alert'>{notificationError}</p>}
             {isLoadingNotifications ? (
@@ -213,6 +244,17 @@ export function AdminHeader({ workspaceName, currentPage, collapsed, onToggleSid
               <p className='admin-notifications-state'>You’re all caught up.</p>
             )}
           </section>
+        )}
+        {isConfirmingClear && (
+          <ConfirmationModal
+            title='Delete all notifications?'
+            description='This will permanently delete all notifications from your account.'
+            confirmLabel='Delete all'
+            pendingLabel='Deleting…'
+            isPending={isClearingAll}
+            onConfirm={clearAllNotifications}
+            onCancel={() => setIsConfirmingClear(false)}
+          />
         )}
       </div>
       <button className='admin-header-action' type='button' aria-label='Help'>

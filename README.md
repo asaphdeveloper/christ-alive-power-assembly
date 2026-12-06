@@ -1,3 +1,7 @@
+<!-- FEATURES FEATURES FEATURES -->it
+<!-- FEATURES FEATURES FEATURES -->it
+<!-- FEATURES FEATURES FEATURES -->it
+
 i want to be able to control the services each branch holds. the headquater branch services are (Sunday, Monday, Wednesday and Friday) but other branches services are (Sunday, Wednesday and Friday) i want to be able to set service days.
 
 implement request data sanitization in the backend
@@ -23,8 +27,6 @@ What does “pending” mean? Is a report pending because a branch has not submi
 
 every branch be expected to report for each service day listed in the app, or does each branch have its own service schedule?
 
-<!-- FEATURES -->
-
 i want to start working on the responsiveness of this app on smaller devices especially mobile phone.
 
 is acknowledge fully implemented does it work perfectly
@@ -32,6 +34,10 @@ is acknowledge fully implemented does it work perfectly
 Implement:
 Resource updates: Notify branch media admins when new church documents or hymn lyrics are published.
 
-Attendance still missing: Alert the General Overseer and Headquater Media Admin when a branch hasn’t submitted a scheduled service report by an agreed deadline. (send the notification if 24hrs after the service the attendance is not sent)
+Attendance still missing: Alert the General Overseer and Head Of Media when a branch hasn’t submitted a scheduled service report by an agreed deadline. (send the notification if 24hrs after the service the attendance is not sent)
 
 when A new attendance record is set/crossed. e.g when a branch sets a new attendance record. this should be like a conngratulatry notification message.
+
+why cant i update role in developer role admins page
+
+list all the notification features of this application

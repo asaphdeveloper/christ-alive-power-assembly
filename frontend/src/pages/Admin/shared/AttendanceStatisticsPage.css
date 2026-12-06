@@ -54,12 +54,6 @@
   max-width: 100%;
 }
 
-@media (max-width: 560px) {
-  .attendance-statistics-service-tabs {
-    overflow-x: auto;
-  }
-}
-
 .attendance-statistics-card {
   position: relative;
   display: grid;

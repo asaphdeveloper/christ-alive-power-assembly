@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 
 export const ADMIN_ROLES = [
-  'headquater-media-admin',
+  'head-of-media',
   'general-overseer',
   'developer',
   'branch-media-admin',

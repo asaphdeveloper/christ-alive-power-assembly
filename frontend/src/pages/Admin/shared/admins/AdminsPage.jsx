@@ -25,7 +25,7 @@ import { ConfirmationModal } from '../../../../components/Admin/ConfirmationModa
 import './AdminsPage.css';
 
 const roleOptions = ['Branch Media Admin'];
-const protectedRoles = new Set(['developer', 'general-overseer', 'headquater-media-admin']);
+const protectedRoles = new Set(['developer', 'general-overseer', 'head-of-media']);
 
 function formatAdminRole(role = '') {
   return role
