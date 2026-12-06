@@ -138,7 +138,8 @@ const welcomeDetails = {
   'branch-media-admin': {
     kicker: 'BRANCH MEDIA WORKSPACE',
     title: 'Welcome to your branch workspace',
-    description: 'Manage attendance and media activity for your assigned branch.',
+    description:
+      'Manage attendance and media activity for your assigned branch.',
     facts: ['Your assigned branch', 'Manage your local branch'],
     icon: Clapperboard,
   },
@@ -165,7 +166,9 @@ function AdminWelcomeBanner({ workspace, branchName }) {
     >
       <div className='branch-media-welcome-content'>
         <span className='branch-media-welcome-kicker'>{details.kicker}</span>
-        <h1>{isBranchWorkspace ? `Welcome to ${branchName}` : details.title}</h1>
+        <h1>
+          {isBranchWorkspace ? `Welcome to ${branchName}` : details.title}
+        </h1>
         <p>{details.description}</p>
         <div className='branch-media-welcome-facts'>
           <span>
@@ -206,14 +209,15 @@ export function AdminLayout({
   const isBranchWorkspace = workspace === 'branch-media-admin';
   const branchLabel = admin?.branch?.name?.replace(/\s+branch$/i, '').trim();
   const workspaceProfileName = isBranchWorkspace
-    ? admin?.name ?? profileName
+    ? (admin?.name ?? profileName)
     : profileName;
   const workspaceAccountName = isBranchWorkspace
-    ? admin?.name ?? profileName
+    ? (admin?.name ?? profileName)
     : profileName;
-  const workspaceBrandName = isBranchWorkspace && branchLabel
-    ? `CAPA ${branchLabel.toLocaleUpperCase()}`
-    : brandName;
+  const workspaceBrandName =
+    isBranchWorkspace && branchLabel
+      ? `CAPA ${branchLabel.toLocaleUpperCase()}`
+      : brandName;
 
   return (
     <div className={`admin-shell${collapsed ? ' is-collapsed' : ''}`}>
@@ -225,7 +229,9 @@ export function AdminLayout({
         navigationLabel={`${profileName} workspace navigation`}
         profileName={workspaceProfileName}
         workspace={workspace}
-        profileDescription={isBranchWorkspace ? admin?.username ?? '' : 'Workspace access'}
+        profileDescription={
+          isBranchWorkspace ? (admin?.username ?? '') : 'Workspace access'
+        }
         collapsed={collapsed}
       />
       <main className='admin-main' id='main-content' tabIndex={-1}>
@@ -235,7 +241,9 @@ export function AdminLayout({
           collapsed={collapsed}
           onToggleSidebar={() => setCollapsed((value) => !value)}
         />
-        {showWelcomeBanner && <AdminWelcomeBanner workspace={workspace} branchName={branchName} />}
+        {showWelcomeBanner && (
+          <AdminWelcomeBanner workspace={workspace} branchName={branchName} />
+        )}
         {children}
       </main>
     </div>

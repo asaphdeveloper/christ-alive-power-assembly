@@ -25,7 +25,8 @@ export function AdminSidebar({
   useEffect(() => {
     if (!isProfileMenuOpen) return undefined;
     function handlePointerDown(event) {
-      if (!profileMenuRef.current?.contains(event.target)) setIsProfileMenuOpen(false);
+      if (!profileMenuRef.current?.contains(event.target))
+        setIsProfileMenuOpen(false);
     }
     function handleKeyDown(event) {
       if (event.key === 'Escape') setIsProfileMenuOpen(false);
@@ -60,7 +61,9 @@ export function AdminSidebar({
             to={to}
             end
             state={to === '/admin/settings' ? { workspace } : undefined}
-            className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`}
+            className={({ isActive }) =>
+              `admin-nav-link${isActive ? ' is-active' : ''}`
+            }
             title={collapsed ? label : undefined}
             aria-label={collapsed ? label : undefined}
           >
@@ -73,9 +76,24 @@ export function AdminSidebar({
       <div className='admin-sidebar-bottom'>
         <div className='admin-profile-menu-wrap' ref={profileMenuRef}>
           {isProfileMenuOpen && (
-            <div className='admin-profile-menu' role='menu' aria-label={`${profileName} account menu`}>
-              <button type='button' className='admin-profile-menu-item' role='menuitem' disabled={isSigningOut} aria-busy={isSigningOut} onClick={handleLogOut}>
-                {isSigningOut ? <LoadingSpinner size='small' /> : <LogOut size={16} aria-hidden='true' />}
+            <div
+              className='admin-profile-menu'
+              role='menu'
+              aria-label={`${profileName} account menu`}
+            >
+              <button
+                type='button'
+                className='admin-profile-menu-item'
+                role='menuitem'
+                disabled={isSigningOut}
+                aria-busy={isSigningOut}
+                onClick={handleLogOut}
+              >
+                {isSigningOut ? (
+                  <LoadingSpinner size='small' />
+                ) : (
+                  <LogOut size={16} aria-hidden='true' />
+                )}
                 <span>{isSigningOut ? 'Logging out…' : 'Log out'}</span>
               </button>
             </div>
@@ -88,12 +106,18 @@ export function AdminSidebar({
             aria-expanded={isProfileMenuOpen}
             onClick={() => setIsProfileMenuOpen((isOpen) => !isOpen)}
           >
-            <span className='admin-avatar'><UserRound size={17} aria-hidden='true' /></span>
+            <span className='admin-avatar'>
+              <UserRound size={17} aria-hidden='true' />
+            </span>
             <span className='admin-user-details'>
               <strong>{profileName}</strong>
               <small>{profileDescription}</small>
             </span>
-            <ChevronDown className='admin-profile-chevron' size={15} aria-hidden='true' />
+            <ChevronDown
+              className='admin-profile-chevron'
+              size={15}
+              aria-hidden='true'
+            />
           </button>
         </div>
       </div>
