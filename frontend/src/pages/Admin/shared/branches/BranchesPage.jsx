@@ -59,6 +59,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
   const [form, setForm] = useState(() => ({
     ...emptyBranchForm,
     ...branch,
+    lga: branch?.lga ?? branch?.localGovernmentArea ?? '',
     mapLocation: getEditableMapLocation(branch?.mapLocation),
   }));
   const [step, setStep] = useState(1);
@@ -120,7 +121,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
       leadPastor: form.leadPastor.trim(),
       address: form.address.trim(),
       mapLocation: { type: 'Point', coordinates: [longitude, latitude] },
-      adminId: chosenAdmins[0] ?? '',
+      adminId: branch ? '' : (chosenAdmins[0] ?? ''),
     })).catch((submitError) => {
       setError(submitError.message || 'Could not save this branch.');
     }).finally(() => setIsSaving(false));
@@ -155,7 +156,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
             </h2>
             <p>
               {branch
-                ? 'Update branch details and administrators.'
+                ? 'Update branch details.'
                 : step === 1
                   ? 'Step 1 of 2 · Branch details'
                   : 'Create or add administrators for this branch.'}
@@ -276,7 +277,7 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
               </label>
             </>
           )}
-          {(step === 2 || branch) && (
+          {step === 2 && !branch && (
             <>
               <section
                 className='branch-relationship-section'
@@ -355,12 +356,12 @@ function BranchForm({ branch, admins, onSubmit, onCancel }) {
 
 
               </section>
-              {error && (
-                <p className='branch-form-error' role='alert'>
-                  {error}
-                </p>
-              )}
             </>
+          )}
+          {error && (
+            <p className='branch-form-error' role='alert'>
+              {error}
+            </p>
           )}
           <div className='branch-form-actions'>
             {step === 1 && !branch ? (
@@ -472,8 +473,6 @@ function BranchCard({
     { label: 'Update', icon: Pencil, onClick: onEdit },
     { label: 'Delete', icon: Trash2, danger: true, onClick: onDelete },
   ];
-  const assignedAdmins = branch.admin ? [branch.admin.name] : [];
-
   return (
     <article className={`branch-card${menuOpen ? ' has-open-menu' : ''}`}>
       <div className='branch-card-visual'>
@@ -551,14 +550,14 @@ function BranchCard({
       </dl>
       <div className='branch-admin-contact'>
         <p>
-          <Phone size={14} aria-hidden='true' />
-            <span>{branch.admin?.phone || 'No phone number'}</span>
-        </p>
-        <p>
           <UserRound size={14} aria-hidden='true' />
           <span>
-            {assignedAdmins.join(', ') || 'No administrators assigned'}
+            {branch.admin?.username || 'No administrators assigned'}
           </span>
+        </p>
+        <p>
+          <Phone size={14} aria-hidden='true' />
+          <span>{branch.admin?.phone || 'No phone number'}</span>
         </p>
       </div>
       <p className={`branch-status${branch.status === 'active' ? ' is-active' : ' is-pending'}`}>{branch.status === 'active' ? 'Active' : 'Pending admin'}</p>
@@ -768,8 +767,17 @@ export function BranchesPage() {
           admins={adminRecords}
           onCancel={() => setFormBranch(undefined)}
           onSubmit={async (branch) => {
-            const payload = { ...branch, localGovernmentArea: branch.lga };
-            delete payload.lga;
+            const payload = {
+              name: branch.name,
+              slogan: branch.slogan,
+              state: branch.state,
+              country: branch.country,
+              localGovernmentArea: branch.lga,
+              leadPastor: branch.leadPastor,
+              address: branch.address,
+              mapLocation: branch.mapLocation,
+            };
+            if (branch.adminId) payload.adminId = branch.adminId;
             const method = formBranch ? 'PATCH' : 'POST';
             const path = formBranch ? `/api/branches/${formBranch._id}` : '/api/branches';
             try {
@@ -787,7 +795,6 @@ export function BranchesPage() {
                 notify(`${saved.name} saved${saved.status === 'pending-admin' ? ' · Pending admin' : ''}.`);
                 setFormBranch(undefined);
             } catch (error) {
-              notify(error.message, 'error');
               throw error;
             }
           }}

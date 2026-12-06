@@ -115,7 +115,7 @@ const workspaces = {
   'headquater-media-admin': {
     navItems: headquaterMediaAdminNavItems,
     homeTo: '/admin/headquater-media-admin/overview',
-    profileName: 'Headquater Media Admin',
+    profileName: 'Head Of Media',
   },
 };
 
@@ -208,16 +208,16 @@ export function AdminLayout({
   const branchName = admin?.branch?.name ?? 'your assigned branch';
   const isBranchWorkspace = workspace === 'branch-media-admin';
   const branchLabel = admin?.branch?.name?.replace(/\s+branch$/i, '').trim();
-  const workspaceProfileName = isBranchWorkspace
-    ? (admin?.name ?? profileName)
-    : profileName;
-  const workspaceAccountName = isBranchWorkspace
-    ? (admin?.name ?? profileName)
-    : profileName;
-  const workspaceBrandName =
-    isBranchWorkspace && branchLabel
-      ? `CAPA ${branchLabel.toLocaleUpperCase()}`
-      : brandName;
+  const workspaceProfileName = admin?.name ?? profileName;
+  const workspaceAccountName = admin?.name ?? profileName;
+  const normalizedBranchName = admin?.branch?.name?.trim().toLocaleLowerCase();
+  const workspaceBrandName = isBranchWorkspace
+    ? normalizedBranchName === 'headquater branch bauchi'
+      ? 'Headquater Branch'
+      : branchLabel
+        ? `CAPA ${branchLabel.toLocaleUpperCase()}`
+        : brandName
+    : brandName;
 
   return (
     <div className={`admin-shell${collapsed ? ' is-collapsed' : ''}`}>
@@ -229,9 +229,7 @@ export function AdminLayout({
         navigationLabel={`${profileName} workspace navigation`}
         profileName={workspaceProfileName}
         workspace={workspace}
-        profileDescription={
-          isBranchWorkspace ? (admin?.username ?? '') : 'Workspace access'
-        }
+        profileDescription={admin?.username ?? 'Workspace access'}
         collapsed={collapsed}
       />
       <main className='admin-main' id='main-content' tabIndex={-1}>
