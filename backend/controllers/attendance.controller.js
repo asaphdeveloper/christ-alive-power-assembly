@@ -3,33 +3,18 @@ import Branch from '../models/branch.model.js';
 import AppError from '../utils/appError.js';
 import {
   notifyAttendanceAcknowledged,
+  notifyAttendanceRecordSet,
   notifyAttendanceSubmitted,
 } from '../services/notifications.js';
-
-const SERVICE_DAYS = ['Sunday', 'Monday', 'Wednesday', 'Friday'];
-const SERVICE_WEEKDAYS = { Sunday: 0, Monday: 1, Wednesday: 3, Friday: 5 };
-const getNigeriaDate = () => new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit',
-}).format(new Date());
-const addDays = (date, days) => {
-  const value = new Date(`${date}T12:00:00.000Z`);
-  value.setUTCDate(value.getUTCDate() + days);
-  return value.toISOString().slice(0, 10);
-};
-const dateWeekday = (date) => new Date(`${date}T12:00:00.000Z`).getUTCDay();
-const startOfCurrentWeek = (today) => {
-  const weekday = dateWeekday(today);
-  return addDays(today, -weekday);
-};
-const expectedDates = (today) => {
-  const start = startOfCurrentWeek(today);
-  const dates = [];
-  for (let date = start; date <= today; date = addDays(date, 1)) {
-    const serviceDay = SERVICE_DAYS.find((day) => SERVICE_WEEKDAYS[day] === dateWeekday(date));
-    if (serviceDay) dates.push({ date, serviceDay });
-  }
-  return dates;
-};
+import {
+  addDays,
+  dateWeekday,
+  expectedDates,
+  getNigeriaDate,
+  SERVICE_DAYS,
+  startOfCurrentWeek,
+  SERVICE_WEEKDAYS,
+} from '../services/attendanceSchedule.js';
 const toReport = (record, branchName) => ({
   id: String(record._id),
   branchId: String(record.branch),
@@ -159,6 +144,14 @@ export const submitBranchAttendance = async (req, res, next) => {
     if (!Number.isSafeInteger(total)) {
       return next(new AppError('The attendance total is too large', 400));
     }
+    const previousRecord = await Attendance.findOne({
+      branch: req.admin.branch._id,
+      serviceDay,
+    })
+      .sort({ total: -1, serviceDate: 1 })
+      .select('total')
+      .lean();
+    const couldSetRecord = total > 0 && (!previousRecord || total > previousRecord.total);
     const record = await Attendance.create({
       branch: req.admin.branch._id,
       serviceDate,
@@ -168,6 +161,28 @@ export const submitBranchAttendance = async (req, res, next) => {
       submittedBy: req.admin._id,
     });
     await record.populate('submittedBy', 'username');
+    if (couldSetRecord) {
+      try {
+        const currentRecord = await Attendance.findOne({
+          branch: req.admin.branch._id,
+          serviceDay,
+        })
+          .sort({ total: -1, serviceDate: 1 })
+          .select('_id')
+          .lean();
+        if (String(currentRecord?._id) === String(record._id)) {
+          await notifyAttendanceRecordSet({
+            recordId: String(record._id),
+            branchId: String(req.admin.branch._id),
+            branch: req.admin.branch.name,
+            service: record.serviceDay,
+            total: record.total,
+          });
+        }
+      } catch (notificationError) {
+        console.error('Could not create attendance record notifications:', notificationError);
+      }
+    }
     try {
       await notifyAttendanceSubmitted({
         branch: req.admin.branch.name,

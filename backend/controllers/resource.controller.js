@@ -7,6 +7,7 @@ import ResourceUsage from '../models/resourceUsage.model.js';
 import Hymn from '../models/hymn.model.js';
 import { getR2Client, getResourceCategories, isR2Configured } from '../services/resourceStorage.js';
 import { broadcastResourceUpdate } from '../services/resourceEvents.js';
+import { notifyHymnPublished, notifyResourcePublished } from '../services/notifications.js';
 
 const MAX_RESOURCE_BYTES = 20 * 1024 * 1024;
 const createUpload = () => multer({
@@ -210,7 +211,14 @@ export const saveHymn = async (req, res, next) => {
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).lean();
 
-    if (publish) broadcastResourceUpdate();
+    if (publish) {
+      broadcastResourceUpdate();
+      try {
+        await notifyHymnPublished({ hymnNumber });
+      } catch (notificationError) {
+        console.error('Could not create hymn publication notifications:', notificationError);
+      }
+    }
     res.status(200).json({
       status: 'success',
       message: publish ? 'Hymn published to the public website.' : 'Hymn lyrics saved as a draft.',
@@ -283,6 +291,12 @@ export const uploadDocument = async (req, res, next) => {
       size: req.file.size,
       uploadedBy: req.admin._id,
     });
+    try {
+      const categoryTitle = validCategories.find((item) => item.id === category)?.title;
+      await notifyResourcePublished({ name: document.name, category: categoryTitle });
+    } catch (notificationError) {
+      console.error('Could not create resource publication notifications:', notificationError);
+    }
     if (oldDocument) {
       try {
         await reserveOperation('write');

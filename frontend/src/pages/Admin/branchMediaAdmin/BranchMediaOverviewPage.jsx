@@ -1,6 +1,6 @@
 import { AdminLayout } from '../AdminLayout';
 import { useAuth } from '../../../auth/useAuth';
-import { ArrowRight, ClipboardCheck } from 'lucide-react';
+import { ArrowRight, ChartNoAxesCombined, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import './BranchMediaOverviewPage.css';
 
@@ -11,6 +11,13 @@ const overviewLinks = [
     to: '/admin/branch-media-admin/attendance',
     label: 'Manage branch attendance',
     icon: ClipboardCheck,
+  },
+  {
+    title: 'Attendance Statistics',
+    description: 'Review attendance trends and records for your branch.',
+    to: '/admin/branch-media-admin/attendance-statistics',
+    label: 'View attendance statistics',
+    icon: ChartNoAxesCombined,
   },
 ];
 

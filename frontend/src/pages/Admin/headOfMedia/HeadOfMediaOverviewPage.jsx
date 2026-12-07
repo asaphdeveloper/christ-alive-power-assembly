@@ -1,9 +1,27 @@
-import { ArrowRight, ChartNoAxesCombined, Clapperboard } from 'lucide-react';
+import {
+  ArrowRight,
+  ChartNoAxesCombined,
+  ClipboardCheck,
+  ClipboardList,
+  Clapperboard,
+} from 'lucide-react';
 import { Link } from 'react-router';
 import { AdminLayout } from '../AdminLayout';
 import './HeadOfMediaOverviewPage.css';
 
 const overviewLinks = [
+  {
+    title: 'Attendance overview',
+    description: 'Review attendance totals and service trends across all branches.',
+    to: '/admin/attendance-overview',
+    icon: ClipboardCheck,
+  },
+  {
+    title: 'Attendance reports',
+    description: 'Review attendance reports submitted by each branch.',
+    to: '/admin/attendance-reports',
+    icon: ClipboardList,
+  },
   {
     title: 'Attendance statistics',
     description: 'See the highest recorded attendance for each branch.',

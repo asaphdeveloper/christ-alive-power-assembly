@@ -365,12 +365,21 @@
   padding: 53px 68px;
   border: 1px dashed #b9cec1;
   border-radius: 8px;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
   color: var(--admin-primary);
   cursor: pointer;
 }
-.branch-media-file-picker:hover {
+.branch-media-file-picker:hover,
+.branch-media-file-picker.is-drag-active {
   border-color: var(--admin-primary);
   background: #fbfdfb;
+}
+.branch-media-file-picker.is-drag-active {
+  border-style: solid;
+  box-shadow: 0 0 0 3px rgba(8, 127, 91, 0.12);
 }
 .branch-media-file-picker input {
   position: absolute;
@@ -426,6 +435,10 @@
 .branch-media-upload-actions .branch-media-cancel-button {
   background: #f0f3f1;
   color: #556159;
+}
+.branch-media-upload-actions .branch-media-select-button {
+  background: #f0f3f1;
+  color: #435248;
 }
 .branch-media-preview {
   grid-column: 1 / -1;

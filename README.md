@@ -1,6 +1,12 @@
-<!-- FEATURES FEATURES FEATURES -->it
-<!-- FEATURES FEATURES FEATURES -->it
-<!-- FEATURES FEATURES FEATURES -->it
+<!-- FEATURES FEATURES FEATURES -->
+<!-- FEATURES FEATURES FEATURES -->
+<!-- FEATURES FEATURES FEATURES -->
+
+Implemented notification features:
+
+- Notify Branch Media Admins when church documents or Sunday hymn lyrics are published.
+- Alert the General Overseer and Head Of Media when a scheduled report is missing after its 24-hour deadline. Since attendance records store a service date but not a service time, the deadline is 24 hours after the end of the scheduled service date in Nigeria time.
+- Congratulate the Branch Media Admin, General Overseer, and Head Of Media when a branch sets a new all-time attendance record for a service day.
 
 i want to be able to control the services each branch holds. the headquater branch services are (Sunday, Monday, Wednesday and Friday) but other branches services are (Sunday, Wednesday and Friday) i want to be able to set service days.
 
@@ -16,8 +22,6 @@ what happens to the admin linked to a branch when i delete the branch
 
 MAP: 10.262723092424185, 9.784401806775811
 
-add a loading spinner to admin-form-submit, while loading replace the admin-form-submit svg icon with the loading spinner. do same for branch-form-submit also.
-
 headquater should be able to record attendance
 headquater should have attendance stats page
 
@@ -30,13 +34,6 @@ every branch be expected to report for each service day listed in the app, or do
 i want to start working on the responsiveness of this app on smaller devices especially mobile phone.
 
 is acknowledge fully implemented does it work perfectly
-
-Implement:
-Resource updates: Notify branch media admins when new church documents or hymn lyrics are published.
-
-Attendance still missing: Alert the General Overseer and Head Of Media when a branch hasn’t submitted a scheduled service report by an agreed deadline. (send the notification if 24hrs after the service the attendance is not sent)
-
-when A new attendance record is set/crossed. e.g when a branch sets a new attendance record. this should be like a conngratulatry notification message.
 
 why cant i update role in developer role admins page
 

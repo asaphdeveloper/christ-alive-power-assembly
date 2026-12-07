@@ -1,4 +1,4 @@
-import { ArrowRight, MapPinned, Users } from 'lucide-react';
+import { ArrowRight, MapPinned, Settings, Users } from 'lucide-react';
 import { Link } from 'react-router';
 import './DeveloperOverviewPage.css';
 
@@ -14,6 +14,12 @@ const overviewLinks = [
     description: 'Review church locations and their assigned administrators.',
     to: '/admin/branches',
     icon: MapPinned,
+  },
+  {
+    title: 'Settings',
+    description: 'Manage administrator and workspace settings.',
+    to: '/admin/settings',
+    icon: Settings,
   },
 ];
 

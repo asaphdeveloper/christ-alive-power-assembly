@@ -11,6 +11,7 @@ import {
   MoreVertical,
   Pencil,
   RefreshCw,
+  Send,
   Trash2,
   Upload,
   X,
@@ -64,6 +65,7 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
   const [resources, setResources] = useState(initialResources);
   const [uploadTarget, setUploadTarget] = useState(initialResources[0].id);
   const [selectedFile, setSelectedFile] = useState(null);
+  const [isFileDragActive, setIsFileDragActive] = useState(false);
   const [hymnLyrics, setHymnLyrics] = useState('');
   const [savedHymnLyrics, setSavedHymnLyrics] = useState('');
   const [hymnNumber, setHymnNumber] = useState('');
@@ -239,25 +241,38 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
 
   useEffect(() => () => window.clearTimeout(uploadLimitTimerRef.current), []);
 
-  function handleFileChange(event) {
-    const file = event.target.files?.[0] ?? null;
+  function selectFile(file) {
     if (
       file &&
       (file.type !== 'application/pdf' ||
         !file.name.toLowerCase().endsWith('.pdf'))
     ) {
       setSelectedFile(null);
-      event.target.value = '';
+      if (documentInputRef.current) documentInputRef.current.value = '';
       notify('Choose a PDF file.', 'error');
       return;
     }
     if (file && file.size > 20 * 1024 * 1024) {
       setSelectedFile(null);
-      event.target.value = '';
+      if (documentInputRef.current) documentInputRef.current.value = '';
       notify('PDF must be no larger than 20 MB.', 'error');
       return;
     }
     setSelectedFile(file);
+  }
+
+  function handleFileChange(event) {
+    selectFile(event.target.files?.[0] ?? null);
+  }
+
+  function handleFileDrop(event) {
+    event.preventDefault();
+    setIsFileDragActive(false);
+    if (isNewUploadBlocked) {
+      handleFilePickerClick(event);
+      return;
+    }
+    selectFile(event.dataTransfer.files?.[0] ?? null);
   }
 
   function handleFilePickerClick(event) {
@@ -592,8 +607,19 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
               </div>
             </div>
             <label
-              className='branch-media-file-picker'
+              className={`branch-media-file-picker${isFileDragActive ? ' is-drag-active' : ''}`}
               onClick={handleFilePickerClick}
+              onDragEnter={(event) => {
+                event.preventDefault();
+                setIsFileDragActive(true);
+              }}
+              onDragOver={(event) => event.preventDefault()}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) {
+                  setIsFileDragActive(false);
+                }
+              }}
+              onDrop={handleFileDrop}
             >
               <input
                 ref={documentInputRef}
@@ -626,6 +652,21 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
               </p>
             )}
             <div className='branch-media-upload-actions'>
+              <button
+                className='branch-media-select-button'
+                type='button'
+                disabled={isUploading}
+                onClick={(event) => {
+                  if (isNewUploadBlocked) {
+                    handleFilePickerClick(event);
+                    return;
+                  }
+                  documentInputRef.current?.click();
+                }}
+              >
+                <FileText size={15} aria-hidden='true' />
+                Select Resource
+              </button>
               {(selectedFile || replacement) && (
                 <button
                   className='branch-media-cancel-button'
@@ -643,13 +684,13 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
                 {isUploading ? (
                   <LoadingSpinner size='small' />
                 ) : (
-                  <Upload size={15} aria-hidden='true' />
+                  <Send size={15} aria-hidden='true' />
                 )}
                 {isUploading
-                  ? 'Uploading…'
+                  ? 'Publishing…'
                   : replacement
-                    ? 'Replace document'
-                    : 'Upload PDF'}
+                    ? 'Publish Replacement'
+                    : 'Publish Resource'}
               </button>
             </div>
           </form>
@@ -979,10 +1020,16 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
       </section>
       {deleteRequest && (
         <ConfirmationModal
-          title={deleteRequest.type === 'all' ? 'Delete all uploads?' : 'Delete this upload?'}
-          description={deleteRequest.type === 'all'
-            ? 'This will permanently delete every uploaded PDF. This action cannot be undone.'
-            : `“${deleteRequest.name}” will be permanently deleted. This action cannot be undone.`}
+          title={
+            deleteRequest.type === 'all'
+              ? 'Delete all uploads?'
+              : 'Delete this upload?'
+          }
+          description={
+            deleteRequest.type === 'all'
+              ? 'This will permanently delete every uploaded PDF. This action cannot be undone.'
+              : `“${deleteRequest.name}” will be permanently deleted. This action cannot be undone.`
+          }
           confirmLabel='Delete'
           pendingLabel='Deleting…'
           isPending={isDeleting}

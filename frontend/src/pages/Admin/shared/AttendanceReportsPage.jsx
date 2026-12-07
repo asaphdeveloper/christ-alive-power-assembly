@@ -26,6 +26,18 @@ const formatDate = (value) =>
     year: 'numeric',
   });
 
+const formatRecordedAt = (value) =>
+  value
+    ? new Date(value).toLocaleString('en-NG', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true,
+      })
+    : 'Not recorded';
+
 export function AttendanceReportsPage() {
   const { admin } = useAuth();
   const workspace =
@@ -454,25 +466,24 @@ export function AttendanceReportsPage() {
                     </div>
                   )}
                   <footer className='attendance-report-card-meta'>
+                    <span className='attendance-report-card-date'>
+                      {report.status === 'Pending'
+                        ? `${report.service.toUpperCase()} SERVICE`
+                        : `Recorded · ${formatRecordedAt(report.submittedAt).replace(', ', ' · ')}`}
+                    </span>
                     {report.status === 'Pending' ? (
-                      <span className='attendance-report-service'>
-                        {report.service.toUpperCase()} SERVICE
+                      <span className='attendance-report-status is-unrecorded'>
+                        Not recorded
                       </span>
                     ) : (
-                      <span className='attendance-report-card-date'>
-                        Service date · {formatDate(report.date)}
+                      <span
+                        className={`attendance-report-status ${report.status === 'Acknowledged' ? 'is-acknowledged' : 'is-unacknowledged'}`}
+                      >
+                        {report.status === 'Acknowledged'
+                          ? 'Acknowledged'
+                          : 'Not acknowledged'}
                       </span>
                     )}
-                    <span
-                      className={`attendance-report-status ${report.status === 'Pending' ? 'is-pending' : 'is-received'}`}
-                    >
-                      {report.status === 'Pending' ? (
-                        <SquareExclamationPoint size={13} aria-hidden='true' />
-                      ) : (
-                        <BadgeCheck size={13} aria-hidden='true' />
-                      )}
-                      {report.status}
-                    </span>
                   </footer>
                 </article>
               ))}
