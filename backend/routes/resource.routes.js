@@ -17,6 +17,26 @@ router.get(
   authController.restrictTo('head-of-media', 'general-overseer', 'developer'),
   resourceController.getResourceUsage,
 );
+router.get(
+  '/manage/categories',
+  authController.restrictTo('developer'),
+  resourceController.listManageCategories,
+);
+router.post(
+  '/manage/categories',
+  authController.restrictTo('developer'),
+  resourceController.createResourceCategory,
+);
+router.patch(
+  '/manage/categories/:id',
+  authController.restrictTo('developer'),
+  resourceController.updateResourceCategory,
+);
+router.delete(
+  '/manage/categories/:id',
+  authController.restrictTo('developer'),
+  resourceController.deleteResourceCategory,
+);
 router.use(authController.restrictTo('head-of-media', 'general-overseer'));
 router.get('/manage/hymn', resourceController.getManageHymn);
 router.put('/manage/hymn', resourceController.saveHymn);

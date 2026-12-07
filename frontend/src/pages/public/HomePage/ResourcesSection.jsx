@@ -29,55 +29,28 @@ const hymnResource = {
   type: 'hymn',
 };
 
-const documentCategories = {
-  'sunday-bulletin': {
-    title: 'Sunday Bulletin',
-    category: 'Bulletins',
-    description: 'Bulletin for the Sunday service.',
-    day: 'Sunday',
-  },
-  'wednesday-bulletin': {
-    title: 'Wednesday Bulletin',
-    category: 'Bulletins',
-    description: 'Bulletin for the Wednesday service.',
-    day: 'Wednesday',
-  },
-  'bible-study-guide': {
-    title: 'Bible Study Guide',
-    category: 'Bible study',
-    description: 'Study material for the weekly Bible study.',
-    day: 'Wednesday',
-  },
-  'friday-prayer-meeting': {
-    title: 'Friday Prayer Meeting',
-    category: 'Prayer',
-    description: 'Guide for the Friday prayer meeting.',
-    day: 'Friday',
-  },
-  'sunday-school-guide': {
-    title: 'Sunday School Guide',
-    category: 'Sunday school',
-    description: 'Learning material for Sunday school.',
-    day: 'Sunday',
-  },
-};
-
 export const Resources = () => {
   const [category, setCategory] = useState('All materials');
+  const [resourceCategories, setResourceCategories] = useState([]);
   const [publicHymnVerses, setPublicHymnVerses] = useState([]);
   const [publicHymnNumber, setPublicHymnNumber] = useState(null);
   const [documents, setDocuments] = useState([]);
-  const categories = ['All materials', 'Hymn'];
   useEffect(() => {
     let isActive = true;
     const loadDocuments = () =>
       fetch(apiUrl('/api/resources'), { cache: 'no-store' })
         .then((response) => response.json())
         .then((result) => {
-          if (isActive) setDocuments(result.data?.documents ?? []);
+          if (isActive) {
+            setDocuments(result.data?.documents ?? []);
+            setResourceCategories(result.data?.categories ?? []);
+          }
         })
         .catch(() => {
-          if (isActive) setDocuments([]);
+          if (isActive) {
+            setDocuments([]);
+            setResourceCategories([]);
+          }
         });
 
     const loadHymn = () =>
@@ -113,10 +86,13 @@ export const Resources = () => {
   const resourceTypes = [
     ...documents
       .map((document) => {
-        const details = documentCategories[document.category];
+        const details = resourceCategories.find((item) => item.id === document.category);
         return details
           ? {
-              ...details,
+              title: details.title,
+              category: details.section,
+              description: details.description,
+              day: details.day,
               id: document.id,
               fileName: document.name,
               date: new Date(document.uploadedAt).toLocaleDateString(),
@@ -128,6 +104,11 @@ export const Resources = () => {
     ...(publicHymnVerses.length
       ? [{ ...hymnResource, hymnNumber: publicHymnNumber }]
       : []),
+  ];
+  const categories = [
+    'All materials',
+    ...new Set(resourceCategories.map((item) => item.section).filter(Boolean)),
+    'Hymn',
   ];
   const visible = resourceTypes.filter(
     (item) => category === 'All materials' || item.category === category,
@@ -164,7 +145,7 @@ export const Resources = () => {
                 onClick={() => setCategory(name)}
               >
                 <HugeiconsIcon
-                  icon={categoryIcons[name]}
+                  icon={categoryIcons[name] || GridViewIcon}
                   size={18}
                   aria-hidden='true'
                 />

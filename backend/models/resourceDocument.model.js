@@ -4,13 +4,6 @@ const resourceDocumentSchema = new mongoose.Schema(
   {
     category: {
       type: String,
-      enum: [
-        'sunday-bulletin',
-        'wednesday-bulletin',
-        'bible-study-guide',
-        'friday-prayer-meeting',
-        'sunday-school-guide',
-      ],
       required: true,
       index: true,
     },

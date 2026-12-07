@@ -1,5 +1,7 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import AppError from '../utils/appError.js';
+import ResourceCategory from '../models/resourceCategory.model.js';
+import ResourceCategoryBootstrap from '../models/resourceCategoryBootstrap.model.js';
 
 let client;
 export function isR2Configured() {
@@ -21,12 +23,32 @@ export function getR2Client() {
   return client;
 }
 
-export function getResourceCategories() {
-  return [
-    { id: 'sunday-bulletin', title: 'Sunday Bulletin' },
-    { id: 'wednesday-bulletin', title: 'Wednesday Bulletin' },
-    { id: 'bible-study-guide', title: 'Bible Study Guide' },
-    { id: 'friday-prayer-meeting', title: 'Friday Prayer Meeting' },
-    { id: 'sunday-school-guide', title: 'Sunday School Guide' },
-  ];
+export const DEFAULT_RESOURCE_CATEGORIES = [
+  { id: 'sunday-bulletin', title: 'Sunday Bulletin', description: 'Bulletin for the Sunday service.', section: 'Bulletins', day: 'Sunday' },
+  { id: 'wednesday-bulletin', title: 'Wednesday Bulletin', description: 'Bulletin for the Wednesday service.', section: 'Bulletins', day: 'Wednesday' },
+  { id: 'bible-study-guide', title: 'Bible Study Guide', description: 'Study material for the weekly Bible study.', section: 'Bible study', day: 'Wednesday' },
+  { id: 'friday-prayer-meeting', title: 'Friday Prayer Meeting', description: 'Guide for the Friday prayer meeting.', section: 'Prayer', day: 'Friday' },
+  { id: 'sunday-school-guide', title: 'Sunday School Guide', description: 'Learning material for Sunday school.', section: 'Sunday school', day: 'Sunday' },
+];
+
+export async function listResourceCategories({ includeDisabled = false } = {}) {
+  if (!(await ResourceCategoryBootstrap.exists({ key: 'default-categories' }))) {
+    await Promise.all(DEFAULT_RESOURCE_CATEGORIES.map((category) =>
+      ResourceCategory.updateOne(
+        { id: category.id },
+        { $setOnInsert: category },
+        { upsert: true },
+      ).catch((error) => {
+        if (error.code !== 11000) throw error;
+      }),
+    ));
+    try {
+      await ResourceCategoryBootstrap.create({ key: 'default-categories' });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+  }
+  return ResourceCategory.find(includeDisabled ? {} : { enabled: true })
+    .sort({ title: 1 })
+    .lean();
 }

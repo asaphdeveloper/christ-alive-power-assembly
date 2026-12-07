@@ -3,9 +3,10 @@ import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand } from '@aws-sd
 import multer from 'multer';
 import AppError from '../utils/appError.js';
 import ResourceDocument from '../models/resourceDocument.model.js';
+import ResourceCategory from '../models/resourceCategory.model.js';
 import ResourceUsage from '../models/resourceUsage.model.js';
 import Hymn from '../models/hymn.model.js';
-import { getR2Client, getResourceCategories, isR2Configured } from '../services/resourceStorage.js';
+import { getR2Client, isR2Configured, listResourceCategories } from '../services/resourceStorage.js';
 import { broadcastResourceUpdate } from '../services/resourceEvents.js';
 import { notifyHymnPublished, notifyResourcePublished } from '../services/notifications.js';
 
@@ -41,6 +42,14 @@ const hymnsMatch = (leftLyrics, leftNumber, rightLyrics, rightNumber) => (
   normalizeHymnLyrics(leftLyrics) === normalizeHymnLyrics(rightLyrics)
   && leftNumber === rightNumber
 );
+const categorySlug = (value) => value
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .trim()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '')
+  .slice(0, 60);
 
 async function reserveOperation(type) {
   const month = monthKey();
@@ -73,16 +82,17 @@ function ensurePdfSignature(file) {
 
 export const listAdminDocuments = async (_req, res, next) => {
   try {
-    const [documents, usedBytes, usage] = await Promise.all([
+    const [documents, usedBytes, usage, categories] = await Promise.all([
       ResourceDocument.find().sort({ createdAt: -1 }).lean(),
       ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
       ResourceUsage.findOne({ month: monthKey() }).lean(),
+      listResourceCategories({ includeDisabled: true }),
     ]);
     res.status(200).json({
       status: 'success',
       data: {
         documents,
-        categories: getResourceCategories(),
+        categories,
         usage: {
           r2Configured: isR2Configured(),
           storageBytes: usedBytes[0]?.bytes || 0,
@@ -94,6 +104,85 @@ export const listAdminDocuments = async (_req, res, next) => {
         },
       },
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listManageCategories = async (_req, res, next) => {
+  try {
+    const categories = await listResourceCategories({ includeDisabled: true });
+    res.status(200).json({ status: 'success', data: { categories } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const createResourceCategory = async (req, res, next) => {
+  try {
+    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+    const description = typeof req.body.description === 'string' ? req.body.description.trim() : '';
+    const section = typeof req.body.section === 'string' && req.body.section.trim()
+      ? req.body.section.trim()
+      : title;
+    const day = typeof req.body.day === 'string' ? req.body.day.trim() : '';
+    if (title.length < 2 || title.length > 80) {
+      return next(new AppError('Category name must be between 2 and 80 characters.', 400));
+    }
+    if (description.length > 240 || section.length > 60 || day.length > 40) {
+      return next(new AppError('Category details are too long.', 400));
+    }
+    const id = categorySlug(title);
+    if (!id) return next(new AppError('Enter a valid category name.', 400));
+    if (id === 'sunday-hymn' || ['all materials', 'hymn'].includes(section.toLowerCase())) {
+      return next(new AppError('Sunday Hymn and the public filter names are reserved.', 400));
+    }
+    if (await ResourceCategory.exists({ id })) {
+      return next(new AppError('A resource category with this name already exists.', 409));
+    }
+    const category = await ResourceCategory.create({ id, title, description, section, day, enabled: true });
+    broadcastResourceUpdate();
+    res.status(201).json({ status: 'success', data: { category } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateResourceCategory = async (req, res, next) => {
+  try {
+    if (typeof req.body.enabled !== 'boolean') {
+      return next(new AppError('Choose whether the category is enabled.', 400));
+    }
+    const category = await ResourceCategory.findOneAndUpdate(
+      { id: req.params.id },
+      { $set: { enabled: req.body.enabled } },
+      { new: true, runValidators: true },
+    );
+    if (!category) return next(new AppError('Resource category not found.', 404));
+    broadcastResourceUpdate();
+    res.status(200).json({ status: 'success', data: { category } });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteResourceCategory = async (req, res, next) => {
+  try {
+    const category = await ResourceCategory.findOne({ id: req.params.id });
+    if (!category) return next(new AppError('Resource category not found.', 404));
+    const documents = await ResourceDocument.find({ category: category.id });
+    const client = documents.length ? getR2Client() : null;
+    for (const document of documents) {
+      await reserveOperation('write');
+      await client.send(new DeleteObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME,
+        Key: document.objectKey,
+      }));
+    }
+    await ResourceDocument.deleteMany({ category: category.id });
+    await category.deleteOne();
+    broadcastResourceUpdate();
+    res.status(200).json({ status: 'success', data: { deletedDocuments: documents.length } });
   } catch (error) {
     next(error);
   }
@@ -239,8 +328,9 @@ export const uploadDocument = async (req, res, next) => {
   let objectKey;
   try {
     const { category } = req.body;
-    const validCategories = getResourceCategories();
-    if (!validCategories.some((item) => item.id === category)) {
+    const validCategories = await listResourceCategories();
+    const activeCategory = validCategories.find((item) => item.id === category);
+    if (!activeCategory) {
       return next(new AppError('Choose a valid resource category.', 400));
     }
     ensurePdfSignature(req.file);
@@ -262,7 +352,7 @@ export const uploadDocument = async (req, res, next) => {
         const allCategoriesUploaded = validCategories.every((item) => uploadedCategories.includes(item.id));
         return next(new AppError(
           allCategoriesUploaded
-            ? 'All five resource categories already have a PDF. Replace an existing document to upload an update.'
+            ? 'Every enabled resource category already has a PDF. Replace an existing document to upload an update.'
             : 'A PDF is already uploaded for this category. Use Replace to update it.',
           409,
         ));
@@ -292,8 +382,7 @@ export const uploadDocument = async (req, res, next) => {
       uploadedBy: req.admin._id,
     });
     try {
-      const categoryTitle = validCategories.find((item) => item.id === category)?.title;
-      await notifyResourcePublished({ name: document.name, category: categoryTitle });
+      await notifyResourcePublished({ name: document.name, category: activeCategory.title });
     } catch (notificationError) {
       console.error('Could not create resource publication notifications:', notificationError);
     }
@@ -356,11 +445,17 @@ export const deleteAllDocuments = async (_req, res, next) => {
 
 export const listPublicDocuments = async (_req, res, next) => {
   try {
-    const documents = await ResourceDocument.find().sort({ createdAt: -1 }).lean();
+    const categories = await listResourceCategories();
+    const documents = await ResourceDocument.find({
+      category: { $in: categories.map(({ id }) => id) },
+    }).sort({ createdAt: -1 }).lean();
     res.set('Cache-Control', 'no-store');
     res.status(200).json({
       status: 'success',
-      data: { documents: documents.map(({ _id, category, name, size, createdAt }) => ({ id: _id, category, name, size, uploadedAt: createdAt })) },
+      data: {
+        categories,
+        documents: documents.map(({ _id, category, name, size, createdAt }) => ({ id: _id, category, name, size, uploadedAt: createdAt })),
+      },
     });
   } catch (error) {
     next(error);
@@ -372,6 +467,8 @@ export const downloadDocument = async (req, res, next) => {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) return next(new AppError('Invalid document ID.', 400));
     const document = await ResourceDocument.findById(req.params.id).lean();
     if (!document) return next(new AppError('Document not found.', 404));
+    const categoryEnabled = await ResourceCategory.exists({ id: document.category, enabled: true });
+    if (!categoryEnabled) return next(new AppError('This resource category is currently disabled.', 404));
     await reserveOperation('read');
     const range = req.headers.range;
     const result = await getR2Client().send(new GetObjectCommand({

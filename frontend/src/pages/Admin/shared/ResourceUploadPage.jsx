@@ -26,44 +26,11 @@ import UploadReadyIllustration from '../../../assets/images/upload-ready.svg';
 import { apiFetch, apiUrl } from '../../../utils/api';
 import './ResourceUploadPage.css';
 
-const initialResources = [
-  {
-    id: 'sunday-bulletin',
-    title: 'Sunday Bulletin',
-    description: 'Sunday service bulletin documents.',
-    documents: [],
-  },
-  {
-    id: 'wednesday-bulletin',
-    title: 'Wednesday Bulletin',
-    description: 'Wednesday service bulletin documents.',
-    documents: [],
-  },
-  {
-    id: 'bible-study-guide',
-    title: 'Bible Study Guide',
-    description: 'Bible study guide documents.',
-    documents: [],
-  },
-  {
-    id: 'friday-prayer-meeting',
-    title: 'Friday Prayer Meeting',
-    description: 'Friday prayer meeting documents.',
-    documents: [],
-  },
-  {
-    id: 'sunday-school-guide',
-    title: 'Sunday School Guide',
-    description: 'Sunday school guide documents.',
-    documents: [],
-  },
-];
-
 const hymnDraftStorageKey = 'sunday-hymn-draft';
 
 export function ResourceUploadPage({ workspace = 'head-of-media' }) {
-  const [resources, setResources] = useState(initialResources);
-  const [uploadTarget, setUploadTarget] = useState(initialResources[0].id);
+  const [resources, setResources] = useState([]);
+  const [uploadTarget, setUploadTarget] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [isFileDragActive, setIsFileDragActive] = useState(false);
   const [hymnLyrics, setHymnLyrics] = useState('');
@@ -88,26 +55,31 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
   const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState(false);
   const [isUploadsMenuOpen, setIsUploadsMenuOpen] = useState(false);
   const documentInputRef = useRef(null);
+  const uploadTargetRef = useRef(uploadTarget);
   const categoryControlRef = useRef(null);
   const uploadsActionsRef = useRef(null);
   const uploadLimitTimerRef = useRef(null);
   const uploadTargetResource = resources.find(
     (resource) => resource.id === uploadTarget,
   );
+  uploadTargetRef.current = uploadTarget;
   const isSelectedCategoryFull = Boolean(
     uploadTargetResource?.documents.length,
   );
-  const areAllCategoriesFull = resources.every(
+  const enabledResources = resources.filter((resource) => resource.enabled);
+  const areAllCategoriesFull = enabledResources.length > 0 && enabledResources.every(
     (resource) => resource.documents.length > 0,
   );
   const isNewUploadBlocked =
     isLoadingUploads ||
+    !uploadTargetResource?.enabled ||
     (!replacement && (isSelectedCategoryFull || areAllCategoriesFull));
   const uploadedDocuments = resources.flatMap((resource) =>
     resource.documents.map((document) => ({
       ...document,
       resourceId: resource.id,
       resourceTitle: resource.title,
+      categoryEnabled: resource.enabled,
     })),
   );
 
@@ -116,31 +88,49 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
   }, []);
 
   useEffect(() => {
-    apiFetch('/api/resources/manage')
+    let isActive = true;
+    const loadUploads = () => apiFetch('/api/resources/manage')
       .then(async (response) => {
         const result = await response.json();
-        if (!response.ok)
-          throw new Error(result.message || 'Unable to load documents.');
+        if (!response.ok) throw new Error(result.message || 'Unable to load documents.');
         return result.data;
       })
-      .then(({ documents }) => {
-        setResources((current) =>
-          current.map((resource) => ({
-            ...resource,
-            documents: documents
-              .filter((document) => document.category === resource.id)
-              .map((document) => ({
-                ...document,
-                id: document._id,
-                size: document.size,
-                type: 'PDF',
-                uploadedAt: new Date(document.createdAt).toLocaleDateString(),
-              })),
-          })),
-        );
+      .then(({ documents, categories }) => {
+        if (!isActive) return;
+        const nextResources = categories.map((resource) => ({
+          ...resource,
+          documents: documents
+            .filter((document) => document.category === resource.id)
+            .map((document) => ({
+              ...document,
+              id: document._id,
+              size: document.size,
+              type: 'PDF',
+              uploadedAt: new Date(document.createdAt).toLocaleDateString(),
+            })),
+        }));
+        setResources(nextResources);
+        const enabledCategoryIds = new Set(nextResources.filter((resource) => resource.enabled).map((resource) => resource.id));
+        setUploadTarget((current) => enabledCategoryIds.has(current)
+          ? current
+          : nextResources.find((resource) => resource.enabled)?.id || '');
+        setReplacement((current) => current && enabledCategoryIds.has(current.resourceId) ? current : null);
+        if (!nextResources.some((resource) => resource.id === uploadTargetRef.current && resource.enabled)) {
+          setSelectedFile(null);
+          if (documentInputRef.current) documentInputRef.current.value = '';
+        }
       })
-      .catch((error) => notify(error.message, 'error'))
+      .catch((error) => {
+        if (isActive) notify(error.message, 'error');
+      })
       .finally(() => setIsLoadingUploads(false));
+    loadUploads();
+    const resourceEvents = new EventSource(apiUrl('/api/resources/events'));
+    resourceEvents.addEventListener('resources-updated', loadUploads);
+    return () => {
+      isActive = false;
+      resourceEvents.close();
+    };
   }, [notify]);
 
   useEffect(() => {
@@ -281,8 +271,10 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
     setUploadLimitNotice(
       isLoadingUploads
         ? 'Checking existing uploads before allowing a new document.'
+        : enabledResources.length === 0
+          ? 'There are no enabled PDF resource categories. Ask a developer to enable or add one.'
         : areAllCategoriesFull
-          ? 'All five resource categories already have a PDF. Replace an existing document to upload an update.'
+          ? 'Every enabled resource category already has a PDF. Replace an existing document to upload an update.'
           : 'This category already has a PDF. Use Replace to update it.',
     );
     window.clearTimeout(uploadLimitTimerRef.current);
@@ -384,8 +376,10 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
 
     if (isNewUploadBlocked) {
       notify(
-        areAllCategoriesFull
-          ? 'All five resource categories already have a PDF. Replace an existing document to upload an update.'
+        enabledResources.length === 0
+          ? 'There are no enabled PDF resource categories. Ask a developer to enable or add one.'
+          : areAllCategoriesFull
+          ? 'Every enabled resource category already has a PDF. Replace an existing document to upload an update.'
           : 'A PDF is already uploaded for this category. Use Replace to update it.',
         'error',
       );
@@ -558,6 +552,7 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
                 <button
                   className='branch-media-category-button'
                   type='button'
+                  disabled={isLoadingUploads || enabledResources.length === 0}
                   aria-haspopup='listbox'
                   aria-expanded={isCategoryMenuOpen}
                   aria-labelledby='branch-media-category-label'
@@ -572,7 +567,7 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
                     role='listbox'
                     aria-label='Resource category'
                   >
-                    {resources.map((resource) => (
+                    {enabledResources.map((resource) => (
                       <button
                         className={
                           resource.id === uploadTarget ? 'is-selected' : ''
@@ -602,6 +597,9 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
                         )}
                       </button>
                     ))}
+                    {enabledResources.length === 0 && (
+                      <p className='branch-media-category-empty'>No enabled categories</p>
+                    )}
                   </div>
                 )}
               </div>
@@ -652,21 +650,6 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
               </p>
             )}
             <div className='branch-media-upload-actions'>
-              <button
-                className='branch-media-select-button'
-                type='button'
-                disabled={isUploading}
-                onClick={(event) => {
-                  if (isNewUploadBlocked) {
-                    handleFilePickerClick(event);
-                    return;
-                  }
-                  documentInputRef.current?.click();
-                }}
-              >
-                <FileText size={15} aria-hidden='true' />
-                Select Resource
-              </button>
               {(selectedFile || replacement) && (
                 <button
                   className='branch-media-cancel-button'
@@ -939,28 +922,34 @@ export function ResourceUploadPage({ workspace = 'head-of-media' }) {
                       >
                         <button
                           type='button'
+                          disabled={!document.categoryEnabled}
                           onClick={() => setPreviewDocument(document)}
                           aria-label={`View ${document.name}`}
-                          title='View'
+                          title={document.categoryEnabled ? 'View' : 'Category disabled'}
                         >
                           <Eye size={15} aria-hidden='true' />
                         </button>
-                        <a
-                          href={apiUrl(
-                            `/api/resources/${document.id}/file?download=1`,
-                          )}
-                          aria-label={`Download ${document.name}`}
-                          title='Download'
-                        >
-                          <Download size={15} aria-hidden='true' />
-                        </a>
+                        {document.categoryEnabled ? (
+                          <a
+                            href={apiUrl(`/api/resources/${document.id}/file?download=1`)}
+                            aria-label={`Download ${document.name}`}
+                            title='Download'
+                          >
+                            <Download size={15} aria-hidden='true' />
+                          </a>
+                        ) : (
+                          <button type='button' disabled title='Category disabled' aria-label={`Download ${document.name} unavailable because its category is disabled`}>
+                            <Download size={15} aria-hidden='true' />
+                          </button>
+                        )}
                         <button
                           type='button'
+                          disabled={!document.categoryEnabled}
                           onClick={() =>
                             handleReplace(document.resourceId, document.id)
                           }
                           aria-label={`Replace ${document.name}`}
-                          title='Replace'
+                          title={document.categoryEnabled ? 'Replace' : 'Category disabled'}
                         >
                           <RefreshCw size={15} aria-hidden='true' />
                         </button>
