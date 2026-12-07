@@ -150,12 +150,46 @@ export const createResourceCategory = async (req, res, next) => {
 
 export const updateResourceCategory = async (req, res, next) => {
   try {
-    if (typeof req.body.enabled !== 'boolean') {
-      return next(new AppError('Choose whether the category is enabled.', 400));
+    const updates = {};
+    if (Object.hasOwn(req.body, 'enabled')) {
+      if (typeof req.body.enabled !== 'boolean') {
+        return next(new AppError('Choose whether the category is enabled.', 400));
+      }
+      updates.enabled = req.body.enabled;
+    }
+    if (Object.hasOwn(req.body, 'title')) {
+      if (typeof req.body.title !== 'string' || req.body.title.trim().length < 2 || req.body.title.trim().length > 80) {
+        return next(new AppError('Category name must be between 2 and 80 characters.', 400));
+      }
+      updates.title = req.body.title.trim();
+    }
+    if (Object.hasOwn(req.body, 'description')) {
+      if (typeof req.body.description !== 'string' || req.body.description.trim().length > 240) {
+        return next(new AppError('Category description must be 240 characters or fewer.', 400));
+      }
+      updates.description = req.body.description.trim();
+    }
+    if (Object.hasOwn(req.body, 'section')) {
+      if (typeof req.body.section !== 'string' || req.body.section.trim().length < 1 || req.body.section.trim().length > 60) {
+        return next(new AppError('Public section must be between 1 and 60 characters.', 400));
+      }
+      if (['all materials', 'hymn'].includes(req.body.section.trim().toLowerCase())) {
+        return next(new AppError('Sunday Hymn and the public filter names are reserved.', 400));
+      }
+      updates.section = req.body.section.trim();
+    }
+    if (Object.hasOwn(req.body, 'day')) {
+      if (typeof req.body.day !== 'string' || req.body.day.trim().length > 40) {
+        return next(new AppError('Service day must be 40 characters or fewer.', 400));
+      }
+      updates.day = req.body.day.trim();
+    }
+    if (!Object.keys(updates).length) {
+      return next(new AppError('Provide category details to update.', 400));
     }
     const category = await ResourceCategory.findOneAndUpdate(
       { id: req.params.id },
-      { $set: { enabled: req.body.enabled } },
+      { $set: updates },
       { new: true, runValidators: true },
     );
     if (!category) return next(new AppError('Resource category not found.', 404));

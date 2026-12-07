@@ -9,7 +9,7 @@ import {
 import './ResourcesSection.css';
 import { apiUrl } from '../../../utils/api';
 
-const categoryIcons = { 'All materials': GridViewIcon, Hymn: MusicNote01Icon };
+const categoryIcons = { 'All resources': GridViewIcon, Hymn: MusicNote01Icon };
 
 function parseHymnVerses(lyrics) {
   if (!lyrics?.trim()) return [];
@@ -25,12 +25,11 @@ const hymnResource = {
   title: 'Sunday Hymn',
   category: 'Hymn',
   description: 'Published hymn lyrics.',
-  hymnNumber: null,
   type: 'hymn',
 };
 
 export const Resources = () => {
-  const [category, setCategory] = useState('All materials');
+  const [category, setCategory] = useState('All resources');
   const [resourceCategories, setResourceCategories] = useState([]);
   const [publicHymnVerses, setPublicHymnVerses] = useState([]);
   const [publicHymnNumber, setPublicHymnNumber] = useState(null);
@@ -105,13 +104,9 @@ export const Resources = () => {
       ? [{ ...hymnResource, hymnNumber: publicHymnNumber }]
       : []),
   ];
-  const categories = [
-    'All materials',
-    ...new Set(resourceCategories.map((item) => item.section).filter(Boolean)),
-    'Hymn',
-  ];
+  const categories = ['All resources', 'Hymn'];
   const visible = resourceTypes.filter(
-    (item) => category === 'All materials' || item.category === category,
+    (item) => category === 'All resources' || item.category === category,
   );
 
   return (
@@ -154,7 +149,7 @@ export const Resources = () => {
                   className='church-resource-filter-count'
                   aria-hidden='true'
                 >
-                  {name === 'All materials'
+                  {name === 'All resources'
                     ? resourceTypes.length
                     : resourceTypes.filter((item) => item.category === name)
                         .length}
@@ -177,10 +172,11 @@ export const Resources = () => {
                     />
                   </span>
                   <div>
-                    <span className='church-resource-hymn-label'>Hymn</span>
+                    <span className='church-resource-hymn-label'>
+                      HYMN{item.hymnNumber ? ` ${item.hymnNumber}` : ''}
+                    </span>
                     <h3>{item.title}</h3>
                     <p>{item.description}</p>
-                    {item.hymnNumber && <p className='church-resource-hymn-number'>Hymn No. {item.hymnNumber}</p>}
                   </div>
                 </div>
                 {category === 'Hymn' ? (

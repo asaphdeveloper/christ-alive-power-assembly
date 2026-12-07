@@ -113,6 +113,46 @@
   flex: 1;
   gap: 3px;
 }
+.admin-settings-category-edit {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.admin-settings-category-edit label {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  color: #526158;
+  font-size: 11px;
+  font-weight: 600;
+}
+.admin-settings-category-edit input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid #dce5df;
+  border-radius: 7px;
+  color: #26352d;
+  font: inherit;
+  font-size: 12px;
+}
+.admin-settings-category-edit-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 7px;
+}
+.admin-settings-category-edit-actions button:first-child {
+  background: #087f5b;
+  color: #fff;
+}
+.admin-settings-category-edit-actions button:last-child {
+  background: #f0f3f1;
+  color: #526158;
+}
 .admin-settings-category-list strong {
   color: #26352d;
   font-size: 13px;
@@ -274,5 +314,11 @@
   }
   .admin-settings-category-list > li > div {
     flex-basis: 100%;
+  }
+  .admin-settings-category-edit {
+    grid-template-columns: 1fr;
+  }
+  .admin-settings-category-edit-actions {
+    grid-column: auto;
   }
 }

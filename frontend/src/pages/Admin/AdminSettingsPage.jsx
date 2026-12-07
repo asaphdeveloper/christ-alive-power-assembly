@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Plus, Trash2 } from 'lucide-react';
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { AdminLayout } from './AdminLayout';
@@ -25,6 +25,8 @@ export function AdminSettingsPage() {
   const [busyCategoryId, setBusyCategoryId] = useState('');
   const [categoryMessage, setCategoryMessage] = useState('');
   const [categoryError, setCategoryError] = useState('');
+  const [editingCategoryId, setEditingCategoryId] = useState('');
+  const [categoryDraft, setCategoryDraft] = useState({ title: '', description: '', section: '', day: '' });
 
   useEffect(() => {
     if (workspace !== 'developer') return undefined;
@@ -120,6 +122,41 @@ export function AdminSettingsPage() {
     }
   }
 
+  function startEditingCategory(category) {
+    setCategoryError('');
+    setCategoryMessage('');
+    setEditingCategoryId(category.id);
+    setCategoryDraft({
+      title: category.title,
+      description: category.description || '',
+      section: category.section,
+      day: category.day || '',
+    });
+  }
+
+  async function saveCategory(event, category) {
+    event.preventDefault();
+    setBusyCategoryId(category.id);
+    setCategoryError('');
+    setCategoryMessage('');
+    try {
+      const response = await apiFetch(`/api/resources/manage/categories/${category.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(categoryDraft),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Unable to update resource category.');
+      setResourceCategories((current) => current.map((item) => item.id === category.id ? result.data.category : item));
+      setEditingCategoryId('');
+      setCategoryMessage(`${result.data.category.title} updated.`);
+    } catch (error) {
+      setCategoryError(error.message);
+    } finally {
+      setBusyCategoryId('');
+    }
+  }
+
   async function deleteCategory(category) {
     if (!window.confirm(`Delete “${category.title}” and all PDFs uploaded to it? This cannot be undone.`)) return;
     setBusyCategoryId(category.id);
@@ -177,25 +214,47 @@ export function AdminSettingsPage() {
               <ul className='admin-settings-category-list'>
                 {resourceCategories.map((category) => (
                   <li key={category.id} className={!category.enabled ? 'is-disabled' : ''}>
-                    <div>
-                      <strong>{category.title}</strong>
-                      <span>{category.description || category.section}{category.day ? ` · ${category.day}` : ''}</span>
-                      <small>{category.enabled ? 'Enabled' : 'Disabled'}</small>
-                    </div>
-                    <button
-                      className={`admin-settings-category-toggle${category.enabled ? ' is-on' : ''}`}
-                      type='button'
-                      role='switch'
-                      aria-checked={category.enabled}
-                      aria-label={`${category.title}: ${category.enabled ? 'enabled' : 'disabled'}`}
-                      disabled={busyCategoryId === category.id}
-                      onClick={() => toggleCategory(category)}
-                    >
-                      {busyCategoryId === category.id ? <LoadingSpinner size='small' /> : <span aria-hidden='true' />}
-                    </button>
-                    <button className='is-danger' type='button' disabled={busyCategoryId === category.id} onClick={() => deleteCategory(category)}>
-                      <Trash2 size={14} aria-hidden='true' /> Delete
-                    </button>
+                    {editingCategoryId === category.id ? (
+                      <form className='admin-settings-category-edit' onSubmit={(event) => saveCategory(event, category)}>
+                        <label>Category name<input value={categoryDraft.title} onChange={(event) => setCategoryDraft((current) => ({ ...current, title: event.target.value }))} maxLength={80} required /></label>
+                        <label>Public section<input value={categoryDraft.section} onChange={(event) => setCategoryDraft((current) => ({ ...current, section: event.target.value }))} maxLength={60} required /></label>
+                        <label>Description<input value={categoryDraft.description} onChange={(event) => setCategoryDraft((current) => ({ ...current, description: event.target.value }))} maxLength={240} /></label>
+                        <label>Service day<input value={categoryDraft.day} onChange={(event) => setCategoryDraft((current) => ({ ...current, day: event.target.value }))} maxLength={40} /></label>
+                        <div className='admin-settings-category-edit-actions'>
+                          <button type='submit' disabled={busyCategoryId === category.id}>
+                            {busyCategoryId === category.id ? <LoadingSpinner size='small' /> : <Check size={14} aria-hidden='true' />} Save
+                          </button>
+                          <button type='button' disabled={busyCategoryId === category.id} onClick={() => setEditingCategoryId('')}>
+                            <X size={14} aria-hidden='true' /> Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div>
+                          <strong>{category.title}</strong>
+                          <span>{category.description || category.section}{category.day ? ` · ${category.day}` : ''}</span>
+                          <small>{category.enabled ? 'Enabled' : 'Disabled'}</small>
+                        </div>
+                        <button type='button' disabled={Boolean(busyCategoryId)} onClick={() => startEditingCategory(category)}>
+                          <Pencil size={14} aria-hidden='true' /> Edit
+                        </button>
+                        <button
+                          className={`admin-settings-category-toggle${category.enabled ? ' is-on' : ''}`}
+                          type='button'
+                          role='switch'
+                          aria-checked={category.enabled}
+                          aria-label={`${category.title}: ${category.enabled ? 'enabled' : 'disabled'}`}
+                          disabled={busyCategoryId === category.id}
+                          onClick={() => toggleCategory(category)}
+                        >
+                          {busyCategoryId === category.id ? <LoadingSpinner size='small' /> : <span aria-hidden='true' />}
+                        </button>
+                        <button className='is-danger' type='button' disabled={busyCategoryId === category.id} onClick={() => deleteCategory(category)}>
+                          <Trash2 size={14} aria-hidden='true' /> Delete
+                        </button>
+                      </>
+                    )}
                   </li>
                 ))}
                 {!resourceCategories.length && <li className='is-empty'>No PDF resource categories.</li>}
