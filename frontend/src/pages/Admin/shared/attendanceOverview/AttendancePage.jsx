@@ -200,6 +200,21 @@ export function GeneralOverseerAttendancePage() {
       .filter((record) => record.branch === branchName)
       .reduce((sum, record) => sum + getTotal(record), 0),
   }));
+  const expressionChartOptions = {
+    ...chartOptions,
+    scales: {
+      ...chartOptions.scales,
+      x: {
+        ...chartOptions.scales.x,
+        ticks: {
+          ...chartOptions.scales.x.ticks,
+          autoSkip: true,
+          maxRotation: 45,
+          minRotation: 0,
+        },
+      },
+    },
+  };
   return (
     <AdminLayout workspace={workspace} pageTitle='Attendance overview'>
       <section
@@ -288,6 +303,11 @@ export function GeneralOverseerAttendancePage() {
 
         <AttendanceKpis totals={totals} service={service} />
 
+        <AttendanceTrendCard
+          trendData={trendData}
+          groupLabel='Total attendance'
+        />
+
         <section
           className='go-report-comparison-row'
           aria-label='Expression comparison'
@@ -297,17 +317,9 @@ export function GeneralOverseerAttendancePage() {
             getExpressionLabel={getExpressionLabel}
             groupLabel='Total attendance'
             service={service}
+            chartOptions={expressionChartOptions}
           />
         </section>
-
-        <AttendanceTrendCard
-          filteredData={filteredData}
-          trendData={trendData}
-          chartOptions={chartOptions}
-          expressionLabel={getExpressionLabel(branch)}
-          groupLabel='Total attendance'
-          service={service}
-        />
       </section>
     </AdminLayout>
   );

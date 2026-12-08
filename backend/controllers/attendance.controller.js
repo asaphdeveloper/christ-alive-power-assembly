@@ -49,7 +49,7 @@ export const getBranchAttendance = async (req, res, next) => {
 };
 
 const getAttendanceStatistics = async (branchFilter = {}) => {
-  const [branches, records] = await Promise.all([
+  const [branches, records, allBranchesRecords] = await Promise.all([
     Branch.find(branchFilter).select('name').sort({ name: 1 }).lean(),
     Attendance.aggregate([
       ...(branchFilter._id ? [{ $match: { branch: branchFilter._id } }] : []),
@@ -74,11 +74,45 @@ const getAttendanceStatistics = async (branchFilter = {}) => {
         },
       },
     ]),
+    branchFilter._id
+      ? Promise.resolve([])
+      : Attendance.aggregate([
+          {
+            $group: {
+              _id: { date: '$serviceDate', service: '$serviceDay' },
+              men: { $sum: '$men' },
+              women: { $sum: '$women' },
+              youth: { $sum: '$youth' },
+              children: { $sum: '$children' },
+              total: { $sum: '$total' },
+            },
+          },
+          { $sort: { total: -1, '_id.date': 1 } },
+          {
+            $group: {
+              _id: '$_id.service',
+              record: { $first: '$$ROOT' },
+            },
+          },
+          {
+            $project: {
+              _id: 0,
+              service: '$_id',
+              date: '$record._id.date',
+              men: '$record.men',
+              women: '$record.women',
+              youth: '$record.youth',
+              children: '$record.children',
+              total: '$record.total',
+            },
+          },
+        ]),
   ]);
 
   return {
     branches: branches.map(({ _id, name }) => ({ id: String(_id), name })),
     records,
+    allBranchesRecords,
   };
 };
 

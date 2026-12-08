@@ -29,6 +29,7 @@ export function AttendanceStatisticsPage() {
       : 'general-overseer';
   const [branches, setBranches] = useState([]);
   const [statistics, setStatistics] = useState([]);
+  const [allBranchesRecords, setAllBranchesRecords] = useState([]);
   const [serviceFilter, setServiceFilter] = useState('Sunday');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,6 +47,7 @@ export function AttendanceStatisticsPage() {
         if (!active) return;
         setBranches(data.branches ?? []);
         setStatistics(data.records ?? []);
+        setAllBranchesRecords(data.allBranchesRecords ?? []);
       })
       .catch((loadError) => {
         if (active)
@@ -80,6 +82,11 @@ export function AttendanceStatisticsPage() {
         ),
     [branches, statistics, serviceFilter],
   );
+  const combinedRecord = allBranchesRecords.find(
+    (record) => record.service === serviceFilter,
+  );
+  const canViewCombinedRecord =
+    admin?.role === 'general-overseer' || admin?.role === 'head-of-media';
 
   return (
     <AdminLayout workspace={workspace} pageTitle='Attendance Statistics'>
@@ -115,6 +122,24 @@ export function AttendanceStatisticsPage() {
               </button>
             ))}
           </div>
+          {canViewCombinedRecord && (
+            <article className='attendance-statistics-combined-card' aria-label={`All branches combined ${serviceFilter} record`}>
+              <span className='attendance-statistics-trophy' aria-hidden='true'>
+                <Trophy size={18} />
+              </span>
+              <div>
+                <span className='attendance-statistics-combined-eyebrow'>ALL BRANCHES COMBINED · ALL TIME RECORD</span>
+                {combinedRecord ? (
+                  <>
+                    <strong>{combinedRecord.total.toLocaleString()}</strong>
+                    <p>{formatDate(combinedRecord.date)} · {combinedRecord.men.toLocaleString()} men · {combinedRecord.women.toLocaleString()} women · {combinedRecord.youth.toLocaleString()} youth · {combinedRecord.children.toLocaleString()} children</p>
+                  </>
+                ) : (
+                  <p className='attendance-statistics-no-record'>No combined attendance recorded yet</p>
+                )}
+              </div>
+            </article>
+          )}
           <div className='attendance-statistics-grid' aria-label={`Highest ${serviceFilter} attendance by branch`}>
             {branchRecords.map(({ id, name, record }, index) => (
               <article className='attendance-statistics-card' key={id}>

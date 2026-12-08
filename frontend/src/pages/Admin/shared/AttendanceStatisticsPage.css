@@ -54,6 +54,48 @@
   max-width: 100%;
 }
 
+.attendance-statistics-combined-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px 62px 18px 18px;
+  border: 1px solid #cfe5d7;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #f3faf5, #fff 72%);
+}
+
+.attendance-statistics-combined-card .attendance-statistics-trophy {
+  top: 18px;
+  right: 18px;
+}
+
+.attendance-statistics-combined-card > div {
+  display: grid;
+  gap: 7px;
+}
+
+.attendance-statistics-combined-eyebrow {
+  color: #087f5b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.attendance-statistics-combined-card strong {
+  color: #17231e;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.attendance-statistics-combined-card p {
+  color: #758179;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .attendance-statistics-card {
   position: relative;
   display: grid;

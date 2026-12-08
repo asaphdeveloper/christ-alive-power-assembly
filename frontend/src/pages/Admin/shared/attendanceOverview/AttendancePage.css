@@ -340,6 +340,14 @@
   overflow: hidden;
   white-space: nowrap;
 }
+.go-comparison-legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  margin-right: 6px;
+  border-radius: 50%;
+}
 .go-comparison-legend li > span:last-child {
   color: #6f7780;
 }

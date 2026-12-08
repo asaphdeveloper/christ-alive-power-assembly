@@ -1,24 +1,41 @@
+import { Line } from 'react-chartjs-2';
+import {
+  CategoryScale,
+  Chart as ChartJS,
+  Filler,
+  LinearScale,
+  LineElement,
+  PointElement,
+  Tooltip,
+} from 'chart.js';
 import { ClipboardCheck } from 'lucide-react';
 
-const comparisonColors = [
-  '#426ff5',
-  '#5767f5',
-  '#8694f5',
-  '#25a88a',
-  '#edaa50',
-];
+ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip);
 
 export function BranchComparisonCard({
   branchComparison,
   getExpressionLabel,
   groupLabel,
   service,
+  chartOptions,
 }) {
-  const total = branchComparison.reduce((sum, item) => sum + item.total, 0);
-  const colors = branchComparison.map(
-    (_, index) => comparisonColors[index % comparisonColors.length],
-  );
-  const segmentWeights = branchComparison.map((item) => item.total || 0.01);
+  const chartData = {
+    labels: branchComparison.map(({ branch }) => getExpressionLabel(branch)),
+    datasets: [{
+      label: groupLabel,
+      data: branchComparison.map(({ total }) => total),
+      borderColor: '#087f5b',
+      backgroundColor: '#087f5b24',
+      borderWidth: 2.5,
+      pointRadius: 5,
+      pointHoverRadius: 7,
+      pointBorderWidth: 2,
+      pointBackgroundColor: '#fff',
+      pointBorderColor: '#087f5b',
+      fill: true,
+      tension: 0.35,
+    }],
+  };
 
   return (
     <section
@@ -37,54 +54,13 @@ export function BranchComparisonCard({
           </p>
         </div>
       </header>
-      <div className='go-comparison-summary'>
-        <strong>{total.toLocaleString()}</strong>
-        <span>
-          {groupLabel} across {branchComparison.length} expressions
-        </span>
-      </div>
-      <div className='go-comparison-bar'>
-        {branchComparison.map(
-          ({ branch: branchName, total: branchTotal }, index) => (
-            <div
-              className='go-comparison-segment-wrap'
-              key={branchName}
-              style={{
-                flex: `${segmentWeights[index]} 1 0%`,
-              }}
-            >
-              <span className='go-comparison-percent'>
-                {total ? Math.round((branchTotal / total) * 100) : 0}%
-              </span>
-              <span
-                className='go-comparison-segment'
-                style={{ backgroundColor: colors[index] }}
-                title={`${getExpressionLabel(branchName)}: ${branchTotal.toLocaleString()}`}
-              />
-            </div>
-          ),
-        )}
-      </div>
-      <ul
-        className='go-comparison-legend'
-        aria-label={`${groupLabel} by expression`}
-      >
-        {branchComparison.map(
-          ({ branch: branchName }, index) => (
-            <li
-              key={branchName}
-              style={{
-                flexGrow: segmentWeights[index],
-                '--comparison-color': colors[index],
-              }}
-            >
-              <span className='go-comparison-legend-name'>
-                {getExpressionLabel(branchName)}
-              </span>
-            </li>
-          ),
-        )}
-      </ul>
+      {branchComparison.length ? (
+        <div className='go-line-chart-wrap'>
+          <Line data={chartData} options={chartOptions} />
+        </div>
+      ) : (
+        <p className='go-chart-empty'>No expression attendance records for this service.</p>
+      )}
     </section>
   );
 }
