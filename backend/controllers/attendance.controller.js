@@ -294,7 +294,7 @@ export const acknowledgeAttendanceReport = async (req, res, next) => {
     let report = await Attendance.findOneAndUpdate(
       { _id: req.params.id, acknowledgedAt: null },
       { $set: { acknowledgedAt: new Date(), acknowledgedBy: req.admin._id } },
-      { new: true },
+      { returnDocument: 'after' },
     ).populate('submittedBy', 'username');
     if (!report) {
       wasJustAcknowledged = false;

@@ -38,3 +38,5 @@ is acknowledge fully implemented does it work perfectly
 why cant i update role in developer role admins page
 
 list all the notification features of this application
+
+i want to make the upcoming programs section dynamic such that the head of media or headquater branch admin can post an upcoming program. a maximum of 3 programs should be posted. i also want it to have a countdown on the public site begining from when the program is posted. what do you think?

@@ -76,7 +76,7 @@ export const updateAdmin = async (req, res, next) => {
       Object.entries(req.body).filter(([field]) => allowedFields.includes(field)),
     );
     const admin = await Admin.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     }).populate('branch', 'name');
     if (!admin) return next(new AppError('Admin not found', 404));

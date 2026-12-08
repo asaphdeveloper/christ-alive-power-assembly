@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Check, ChevronDown, RotateCcw } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import { AdminLayout } from '../../AdminLayout';
 import { useAuth } from '../../../../auth/useAuth';
 import { AttendanceKpis } from '../../../../components/Admin/AttendanceKpis';
@@ -7,13 +7,13 @@ import { AttendanceTrendCard } from '../../../../components/Admin/AttendanceTren
 import { BranchComparisonCard } from '../../../../components/Admin/BranchComparisonCard';
 import attendanceConfig from '../../../../data/general-overseer-attendance.json';
 import branchData from '../../../../data/branches.json';
+import '../AttendanceServiceTabs.css';
 import './AttendancePage.css';
 
 const {
   records: attendanceData,
   serviceDays,
 } = attendanceConfig;
-const services = serviceDays;
 const serviceOrder = ['Sunday', 'Monday', 'Wednesday', 'Friday'];
 const serviceDisplayNames = {
   Sunday: 'Sunday Service',
@@ -53,6 +53,19 @@ export function GeneralOverseerAttendancePage() {
   const [branch, setBranch] = useState('All branches');
   const [service, setService] = useState(serviceDays[0]);
   const [openFilter, setOpenFilter] = useState('');
+  const filterControlRef = useRef(null);
+  useEffect(() => {
+    if (openFilter !== 'branch') return undefined;
+
+    function closeOnOutsideClick(event) {
+      if (!filterControlRef.current?.contains(event.target)) {
+        setOpenFilter('');
+      }
+    }
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [openFilter]);
   const latestDate = attendanceData.reduce(
     (latest, record) => (record.date > latest ? record.date : latest),
     '',
@@ -187,12 +200,6 @@ export function GeneralOverseerAttendancePage() {
       .filter((record) => record.branch === branchName)
       .reduce((sum, record) => sum + getTotal(record), 0),
   }));
-  function resetFilters() {
-    setBranch('All branches');
-    setService(serviceDays[0]);
-    setOpenFilter('');
-  }
-
   return (
     <AdminLayout workspace={workspace} pageTitle='Attendance overview'>
       <section
@@ -207,15 +214,7 @@ export function GeneralOverseerAttendancePage() {
             className='go-attendance-controls'
             aria-label='Attendance filters'
           >
-            <button
-              className='go-filter-reset'
-              type='button'
-              onClick={resetFilters}
-            >
-              <RotateCcw size={14} aria-hidden='true' />
-              <span>Reset filters</span>
-            </button>
-            <div className='go-filter-control'>
+            <div className='go-filter-control' ref={filterControlRef}>
               <button
                 className='go-filter-button'
                 type='button'
@@ -270,45 +269,18 @@ export function GeneralOverseerAttendancePage() {
                 </div>
               )}
             </div>
-            <div className='go-filter-control'>
-              <button
-                className='go-filter-button'
-                type='button'
-                aria-haspopup='menu'
-                aria-expanded={openFilter === 'service'}
-                onClick={() =>
-                  setOpenFilter(openFilter === 'service' ? '' : 'service')
-                }
-              >
-                <span>{service}</span>
-                <ChevronDown size={15} aria-hidden='true' />
-              </button>
-              {openFilter === 'service' && (
-                <div
-                  className='go-filter-menu'
-                  role='menu'
-                  aria-label='Service filter'
+            <div className='attendance-report-service-tabs go-service-tabs' role='group' aria-label='Filter attendance by service day'>
+              {serviceDays.map((item) => (
+                <button
+                  key={item}
+                  type='button'
+                  className={`attendance-report-service-tab${service === item ? ' is-active' : ''}`}
+                  aria-pressed={service === item}
+                  onClick={() => setService(item)}
                 >
-                  {services.map((item) => (
-                    <button
-                      className={`go-filter-option${service === item ? ' is-selected' : ''}`}
-                      type='button'
-                      role='menuitemradio'
-                      aria-checked={service === item}
-                      key={item}
-                      onClick={() => {
-                        setService(item);
-                        setOpenFilter('');
-                      }}
-                    >
-                      <span>{item}</span>
-                      {service === item && (
-                        <Check size={15} aria-hidden='true' />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
+                  {item}
+                </button>
+              ))}
             </div>
 
           </section>

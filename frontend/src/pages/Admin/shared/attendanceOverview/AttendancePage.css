@@ -23,8 +23,7 @@
   letter-spacing: -0.03em;
 }
 .go-attendance-controls {
-  display: grid;
-  grid-template-columns: repeat(3, max-content) max-content;
+  display: flex;
   align-items: center;
   justify-content: end;
   width: auto;
@@ -35,6 +34,14 @@
 .go-filter-control {
   position: relative;
   width: max-content;
+  flex: 0 0 auto;
+}
+.go-service-tabs {
+  max-width: 100%;
+}
+.go-service-tabs .attendance-report-service-tab {
+  min-height: 30px;
+  padding: 0 9px;
 }
 .admin-shell .go-filter-button {
   display: inline-flex;
@@ -54,6 +61,14 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+}
+.admin-shell .go-filter-button:not(:disabled):hover {
+  border-color: #babfc3;
+  background: #fff;
+  filter: none;
+}
+.admin-shell .go-filter-button:not(:disabled):active {
+  transform: none;
 }
 .admin-shell .go-filter-button span {
   color: #555;
@@ -81,36 +96,44 @@
   width: 220px;
   max-height: 260px;
   overflow-y: auto;
+  scrollbar-width: none;
   padding: 5px;
   border: 1px solid #e0e5e2;
   border-radius: 9px;
   background: #fff;
   box-shadow: 0 12px 28px rgba(25, 43, 33, 0.12);
 }
-.admin-shell .go-filter-reset {
-  display: inline-flex;
+.go-filter-menu::-webkit-scrollbar {
+  display: none;
+}
+.admin-shell .go-filter-option {
+  display: flex;
+  width: 100%;
   min-height: 36px;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 8px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
-  color: #555;
+  color: #45534a;
   font: inherit;
-  font-size: 14px;
-  white-space: nowrap;
-  cursor: pointer;
+  font-size: 13px;
+  text-align: left;
 }
-.admin-shell .go-filter-reset:not(:disabled):hover {
-  border-color: #dfe7e2;
-  background: #f4f7f5;
+.admin-shell .go-filter-option:not(:disabled):hover,
+.admin-shell .go-filter-option.is-selected {
+  background: #f0f6f2;
   color: #087f5b;
   filter: none;
 }
-.admin-shell .go-filter-reset:not(:disabled):active {
+.admin-shell .go-filter-option:not(:disabled):active {
   transform: none;
+}
+.go-filter-option svg {
+  flex: 0 0 auto;
+  color: #087f5b;
 }
 .go-select-wrap {
   position: relative;
@@ -391,12 +414,9 @@
     font-size: 24px;
   }
   .go-attendance-controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: flex-start;
     width: 100%;
     gap: 8px;
-  }
-  .admin-shell .go-filter-reset {
-    justify-content: flex-start;
   }
   .go-trend-heading > .go-trend-heading-meta {
     margin-left: auto;

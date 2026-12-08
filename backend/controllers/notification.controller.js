@@ -51,7 +51,7 @@ export const markNotificationRead = async (req, res, next) => {
     const notification = await Notification.findOneAndUpdate(
       { _id: req.params.id, recipient: req.admin._id, readAt: null },
       { $set: { readAt: new Date() } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean();
     if (notification) {
       return res.status(200).json({ status: 'success', data: { readAt: notification.readAt } });

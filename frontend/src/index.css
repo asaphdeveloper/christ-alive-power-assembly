@@ -291,7 +291,8 @@ url(../../images/cover-picture-02.jpg); */
   outline: 3px solid #087f5b;
   outline-offset: 4px;
 }
-main:focus {
+#main-content:focus,
+#main-content:focus-visible {
   outline: none;
 }
 .sr-only {

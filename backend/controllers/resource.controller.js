@@ -60,7 +60,7 @@ async function reserveOperation(type) {
     usage = await ResourceUsage.findOneAndUpdate(
       { month, [field]: { $lt: budget } },
       { $inc: { [field]: 1 }, $setOnInsert: { month } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
   } catch (error) {
     if (error.code === 11000) {
@@ -190,7 +190,7 @@ export const updateResourceCategory = async (req, res, next) => {
     const category = await ResourceCategory.findOneAndUpdate(
       { id: req.params.id },
       { $set: updates },
-      { new: true, runValidators: true },
+      { returnDocument: 'after', runValidators: true },
     );
     if (!category) return next(new AppError('Resource category not found.', 404));
     broadcastResourceUpdate();
@@ -331,7 +331,7 @@ export const saveHymn = async (req, res, next) => {
     const hymn = await Hymn.findOneAndUpdate(
       { key: 'sunday-hymn' },
       update,
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).lean();
 
     if (publish) {

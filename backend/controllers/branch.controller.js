@@ -59,7 +59,7 @@ export const createBranch = async (req, res, next) => {
         linkedAdmin = await Admin.findOneAndUpdate(
           { _id: req.body.adminId, role: 'branch-media-admin', branch: null },
           { branch: branch._id },
-          { new: true },
+          { returnDocument: 'after' },
         );
       } catch (error) {
         await Branch.findByIdAndDelete(branch._id);
@@ -91,7 +91,7 @@ export const updateBranch = async (req, res, next) => {
     if (payload.lga && !payload.localGovernmentArea) payload.localGovernmentArea = payload.lga;
     delete payload.lga;
     const branch = await Branch.findByIdAndUpdate(req.params.id, payload, {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
       strict: 'throw',
     });
@@ -105,7 +105,7 @@ export const updateBranch = async (req, res, next) => {
       const linked = await Admin.findOneAndUpdate(
         { _id: adminId, role: 'branch-media-admin', $or: [{ branch: null }, { branch: { $exists: false } }, { branch: branch._id }] },
         { branch: branch._id },
-        { new: true },
+        { returnDocument: 'after' },
       );
       if (!linked) return next(new AppError('That account is unavailable or already assigned to another branch', 409));
     }

@@ -32,5 +32,10 @@
   .attendance-report-service-tabs {
     max-width: 100%;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .attendance-report-service-tabs::-webkit-scrollbar {
+    display: none;
   }
 }

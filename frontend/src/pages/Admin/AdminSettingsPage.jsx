@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../../utils/api';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { ConfirmationModal } from '../../components/Admin/ConfirmationModal';
 import { AdminLayout } from './AdminLayout';
 import './AdminSettingsPage.css';
 
@@ -25,6 +26,7 @@ export function AdminSettingsPage() {
   const [busyCategoryId, setBusyCategoryId] = useState('');
   const [categoryMessage, setCategoryMessage] = useState('');
   const [categoryError, setCategoryError] = useState('');
+  const [categoryDeleteRequest, setCategoryDeleteRequest] = useState(null);
   const [editingCategoryId, setEditingCategoryId] = useState('');
   const [categoryDraft, setCategoryDraft] = useState({ title: '', description: '', section: '', day: '' });
 
@@ -157,17 +159,24 @@ export function AdminSettingsPage() {
     }
   }
 
-  async function deleteCategory(category) {
-    if (!window.confirm(`Delete “${category.title}” and all PDFs uploaded to it? This cannot be undone.`)) return;
-    setBusyCategoryId(category.id);
+  function requestDeleteCategory(category) {
     setCategoryError('');
     setCategoryMessage('');
+    setCategoryDeleteRequest(category);
+  }
+
+  async function confirmDeleteCategory() {
+    if (!categoryDeleteRequest) return;
+    const category = categoryDeleteRequest;
+    setBusyCategoryId(category.id);
+    setCategoryError('');
     try {
       const response = await apiFetch(`/api/resources/manage/categories/${category.id}`, { method: 'DELETE' });
       const result = response.status === 204 ? null : await response.json();
       if (!response.ok) throw new Error(result?.message || 'Unable to delete resource category.');
       setResourceCategories((current) => current.filter((item) => item.id !== category.id));
       setCategoryMessage(`${category.title} and ${result?.data?.deletedDocuments ?? 0} uploaded PDF(s) deleted.`);
+      setCategoryDeleteRequest(null);
     } catch (error) {
       setCategoryError(error.message);
     } finally {
@@ -250,7 +259,7 @@ export function AdminSettingsPage() {
                         >
                           {busyCategoryId === category.id ? <LoadingSpinner size='small' /> : <span aria-hidden='true' />}
                         </button>
-                        <button className='is-danger' type='button' disabled={busyCategoryId === category.id} onClick={() => deleteCategory(category)}>
+                        <button className='is-danger' type='button' disabled={busyCategoryId === category.id} onClick={() => requestDeleteCategory(category)}>
                           <Trash2 size={14} aria-hidden='true' /> Delete
                         </button>
                       </>
@@ -289,6 +298,18 @@ export function AdminSettingsPage() {
           </section>
         )}
       </div>
+      {categoryDeleteRequest && (
+        <ConfirmationModal
+          title={`Delete “${categoryDeleteRequest.title}”?`}
+          description='This resource category and all PDFs uploaded to it will be permanently deleted. This action cannot be undone.'
+          confirmLabel='Delete category'
+          pendingLabel='Deleting…'
+          isPending={busyCategoryId === categoryDeleteRequest.id}
+          error={categoryError}
+          onConfirm={confirmDeleteCategory}
+          onCancel={() => setCategoryDeleteRequest(null)}
+        />
+      )}
     </AdminLayout>
   );
 }
