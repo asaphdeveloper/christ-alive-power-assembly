@@ -10,10 +10,7 @@ import branchData from '../../../../data/branches.json';
 import '../AttendanceServiceTabs.css';
 import './AttendancePage.css';
 
-const {
-  records: attendanceData,
-  serviceDays,
-} = attendanceConfig;
+const { records: attendanceData, serviceDays } = attendanceConfig;
 const serviceOrder = ['Sunday', 'Monday', 'Wednesday', 'Friday'];
 const serviceDisplayNames = {
   Sunday: 'Sunday Service',
@@ -47,9 +44,7 @@ const getTotal = (record) =>
 export function GeneralOverseerAttendancePage() {
   const { admin } = useAuth();
   const workspace =
-    admin?.role === 'head-of-media'
-      ? 'head-of-media'
-      : 'general-overseer';
+    admin?.role === 'head-of-media' ? 'head-of-media' : 'general-overseer';
   const [branch, setBranch] = useState('All branches');
   const [service, setService] = useState(serviceDays[0]);
   const [openFilter, setOpenFilter] = useState('');
@@ -64,7 +59,8 @@ export function GeneralOverseerAttendancePage() {
     }
 
     document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+    return () =>
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
   }, [openFilter]);
   const latestDate = attendanceData.reduce(
     (latest, record) => (record.date > latest ? record.date : latest),
@@ -113,7 +109,12 @@ export function GeneralOverseerAttendancePage() {
       ...['men', 'women', 'youth', 'children'].map((key) => ({
         key,
         label: key[0].toUpperCase() + key.slice(1),
-        color: ({ men: '#4f6bed', women: '#da5a92', youth: '#ed9b35', children: '#3d9eae' })[key],
+        color: {
+          men: '#4f6bed',
+          women: '#da5a92',
+          youth: '#ed9b35',
+          children: '#3d9eae',
+        }[key],
         value: filteredData.reduce((sum, record) => sum + record[key], 0),
       })),
     ],
@@ -284,7 +285,11 @@ export function GeneralOverseerAttendancePage() {
                 </div>
               )}
             </div>
-            <div className='attendance-report-service-tabs go-service-tabs' role='group' aria-label='Filter attendance by service day'>
+            <div
+              className='attendance-report-service-tabs go-service-tabs'
+              role='group'
+              aria-label='Filter attendance by service day'
+            >
               {serviceDays.map((item) => (
                 <button
                   key={item}
@@ -297,7 +302,6 @@ export function GeneralOverseerAttendancePage() {
                 </button>
               ))}
             </div>
-
           </section>
         </header>
 
@@ -305,7 +309,7 @@ export function GeneralOverseerAttendancePage() {
 
         <AttendanceTrendCard
           trendData={trendData}
-          groupLabel='Total attendance'
+          groupLabel='Total Attendance'
         />
 
         <section
@@ -315,7 +319,7 @@ export function GeneralOverseerAttendancePage() {
           <BranchComparisonCard
             branchComparison={branchComparison}
             getExpressionLabel={getExpressionLabel}
-            groupLabel='Total attendance'
+            groupLabel='Total Attendance'
             service={service}
             chartOptions={expressionChartOptions}
           />

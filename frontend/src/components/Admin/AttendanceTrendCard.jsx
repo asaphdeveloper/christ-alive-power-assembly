@@ -1,9 +1,6 @@
 import { ChartNoAxesCombined } from 'lucide-react';
 
-export function AttendanceTrendCard({
-  trendData,
-  groupLabel,
-}) {
+export function AttendanceTrendCard({ trendData, groupLabel }) {
   const serviceDays = trendData.labels.map((label, index) => ({
     label,
     total: trendData.datasets[0].data[index] || 0,
@@ -23,9 +20,7 @@ export function AttendanceTrendCard({
           </span>
         </div>
         <div className='go-trend-heading-meta'>
-          <p className='go-trend-summary'>
-            {groupLabel} · all service days
-          </p>
+          <p className='go-trend-summary'>{groupLabel} · All Service Days</p>
         </div>
       </header>
       {trendData.datasets[0].data.some((value) => value > 0) ? (
@@ -34,7 +29,10 @@ export function AttendanceTrendCard({
             <strong>{total.toLocaleString()}</strong>
             <span>{groupLabel} across the week</span>
           </div>
-          <div className='go-comparison-bar' aria-label={`${groupLabel} by service day`}>
+          <div
+            className='go-comparison-bar'
+            aria-label={`${groupLabel} by service day`}
+          >
             {serviceDays.map(({ label, total: dayTotal }, index) => (
               <div
                 className='go-comparison-segment-wrap'
@@ -52,7 +50,10 @@ export function AttendanceTrendCard({
               </div>
             ))}
           </div>
-          <ul className='go-comparison-legend' aria-label={`${groupLabel} by service day`}>
+          <ul
+            className='go-comparison-legend'
+            aria-label={`${groupLabel} by service day`}
+          >
             {serviceDays.map(({ label, total: dayTotal }, index) => (
               <li key={label} style={{ flexGrow: dayTotal || 0.01 }}>
                 <span className='go-comparison-legend-name'>

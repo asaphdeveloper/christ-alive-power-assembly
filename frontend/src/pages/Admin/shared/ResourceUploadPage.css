@@ -16,12 +16,14 @@
   letter-spacing: -0.03em;
 }
 .branch-media-admin-layout {
-  flex: 1;
+  flex: 0 0 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   column-gap: 14px;
   row-gap: 20px;
   align-items: stretch;
+  align-content: start;
 }
 .branch-media-upload-panel,
 .branch-media-hymn-panel,
@@ -32,6 +34,8 @@
   background: #fff;
 }
 .branch-media-upload-panel {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -492,13 +496,16 @@
 }
 .branch-media-current-uploads {
   grid-column: 1;
+  grid-row: 2;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid #e1e8e3;
   border-radius: 12px;
   background: #fff;
   padding-bottom: 20px;
-  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 .branch-media-current-uploads-heading {
   display: flex;
@@ -592,7 +599,9 @@
 }
 .branch-media-upload-list {
   padding: 0 17px;
-  height: 85%;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
 }
 .branch-media-uploads-loading {
   display: flex;
@@ -713,14 +722,19 @@
   .branch-media-admin-layout {
     flex: 0 0 auto;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
     row-gap: 14px;
   }
   .branch-media-upload-panel {
+    grid-row: auto;
     grid-template-columns: minmax(0, 1fr);
   }
   .branch-media-current-uploads,
   .branch-media-preview {
     grid-column: 1;
+  }
+  .branch-media-current-uploads {
+    grid-row: auto;
   }
   .branch-media-hymn-panel {
     grid-column: 1;
