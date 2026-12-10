@@ -5,10 +5,12 @@ import AppError from '../utils/appError.js';
 import ResourceDocument from '../models/resourceDocument.model.js';
 import ResourceCategory from '../models/resourceCategory.model.js';
 import ResourceUsage from '../models/resourceUsage.model.js';
+import WebsiteBranch from '../models/websiteBranch.model.js';
 import Hymn from '../models/hymn.model.js';
 import { getR2Client, isR2Configured, listResourceCategories } from '../services/resourceStorage.js';
 import { broadcastResourceUpdate } from '../services/resourceEvents.js';
 import { notifyHymnPublished, notifyResourcePublished } from '../services/notifications.js';
+import { currentR2Month, r2ReadBudget, r2StorageBudget, r2WriteBudget, reserveR2Operation } from '../services/r2Usage.js';
 
 const MAX_RESOURCE_BYTES = 20 * 1024 * 1024;
 const createUpload = () => multer({
@@ -33,10 +35,6 @@ export const parsePdfUpload = (req, res, next) => {
   });
 };
 
-const monthKey = () => new Date().toISOString().slice(0, 7);
-const readBudget = () => Number(process.env.R2_MONTHLY_READ_BUDGET || 9_000_000);
-const writeBudget = () => Number(process.env.R2_MONTHLY_WRITE_BUDGET || 900_000);
-const storageBudget = () => Number(process.env.R2_STORAGE_BUDGET_BYTES || 8 * 1024 ** 3);
 const normalizeHymnLyrics = (lyrics = '') => lyrics.replace(/\r\n?/g, '\n').trim();
 const hymnsMatch = (leftLyrics, leftNumber, rightLyrics, rightNumber) => (
   normalizeHymnLyrics(leftLyrics) === normalizeHymnLyrics(rightLyrics)
@@ -51,29 +49,6 @@ const categorySlug = (value) => value
   .replace(/^-|-$/g, '')
   .slice(0, 60);
 
-async function reserveOperation(type) {
-  const month = monthKey();
-  const field = type === 'read' ? 'reads' : 'writes';
-  const budget = type === 'read' ? readBudget() : writeBudget();
-  let usage;
-  try {
-    usage = await ResourceUsage.findOneAndUpdate(
-      { month, [field]: { $lt: budget } },
-      { $inc: { [field]: 1 }, $setOnInsert: { month } },
-      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
-    );
-  } catch (error) {
-    if (error.code === 11000) {
-      throw new AppError('Resource storage is paused to stay below its monthly R2 request safety limit.', 429);
-    }
-    throw error;
-  }
-  if (!usage || usage[field] > budget) {
-    throw new AppError('Resource storage is paused to stay below its monthly R2 request safety limit.', 429);
-  }
-  return usage;
-}
-
 function ensurePdfSignature(file) {
   if (!file || file.buffer.length < 5 || file.buffer.subarray(0, 5).toString() !== '%PDF-') {
     throw new AppError('The selected file is not a valid PDF.', 400);
@@ -82,10 +57,11 @@ function ensurePdfSignature(file) {
 
 export const listAdminDocuments = async (_req, res, next) => {
   try {
-    const [documents, usedBytes, usage, categories] = await Promise.all([
+    const [documents, usedBytes, websiteImageBytes, usage, categories] = await Promise.all([
       ResourceDocument.find().sort({ createdAt: -1 }).lean(),
       ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
-      ResourceUsage.findOne({ month: monthKey() }).lean(),
+      WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
+      ResourceUsage.findOne({ month: currentR2Month() }).lean(),
       listResourceCategories({ includeDisabled: true }),
     ]);
     res.status(200).json({
@@ -95,12 +71,12 @@ export const listAdminDocuments = async (_req, res, next) => {
         categories,
         usage: {
           r2Configured: isR2Configured(),
-          storageBytes: usedBytes[0]?.bytes || 0,
-          storageBudgetBytes: storageBudget(),
+          storageBytes: (usedBytes[0]?.bytes || 0) + (websiteImageBytes[0]?.bytes || 0),
+          storageBudgetBytes: r2StorageBudget(),
           reads: usage?.reads || 0,
           writes: usage?.writes || 0,
-          monthlyReadBudget: readBudget(),
-          monthlyWriteBudget: writeBudget(),
+          monthlyReadBudget: r2ReadBudget(),
+          monthlyWriteBudget: r2WriteBudget(),
         },
       },
     });
@@ -207,7 +183,7 @@ export const deleteResourceCategory = async (req, res, next) => {
     const documents = await ResourceDocument.find({ category: category.id });
     const client = documents.length ? getR2Client() : null;
     for (const document of documents) {
-      await reserveOperation('write');
+      await reserveR2Operation('write');
       await client.send(new DeleteObjectCommand({
         Bucket: process.env.R2_BUCKET_NAME,
         Key: document.objectKey,
@@ -224,22 +200,23 @@ export const deleteResourceCategory = async (req, res, next) => {
 
 export const getResourceUsage = async (_req, res, next) => {
   try {
-    const [storage, usage] = await Promise.all([
+    const [storage, websiteImageStorage, usage] = await Promise.all([
       ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
-      ResourceUsage.findOne({ month: monthKey() }).lean(),
+      WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
+      ResourceUsage.findOne({ month: currentR2Month() }).lean(),
     ]);
     res.status(200).json({
       status: 'success',
       data: {
         usage: {
           r2Configured: isR2Configured(),
-          storageBytes: storage[0]?.bytes || 0,
-          storageBudgetBytes: storageBudget(),
+          storageBytes: (storage[0]?.bytes || 0) + (websiteImageStorage[0]?.bytes || 0),
+          storageBudgetBytes: r2StorageBudget(),
           reads: usage?.reads || 0,
           writes: usage?.writes || 0,
-          monthlyReadBudget: readBudget(),
-          monthlyWriteBudget: writeBudget(),
-          month: monthKey(),
+          monthlyReadBudget: r2ReadBudget(),
+          monthlyWriteBudget: r2WriteBudget(),
+          month: currentR2Month(),
         },
       },
     });
@@ -369,10 +346,11 @@ export const uploadDocument = async (req, res, next) => {
     }
     ensurePdfSignature(req.file);
 
-    const aggregate = await ResourceDocument.aggregate([
-      { $group: { _id: null, bytes: { $sum: '$size' } } },
+    const [resourceStorage, websiteImageStorage] = await Promise.all([
+      ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
+      WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
     ]);
-    const storageUsed = aggregate[0]?.bytes || 0;
+    const storageUsed = (resourceStorage[0]?.bytes || 0) + (websiteImageStorage[0]?.bytes || 0);
     const oldDocument = req.body.replaceId
       ? await ResourceDocument.findOne({ _id: req.body.replaceId, category })
       : null;
@@ -392,11 +370,11 @@ export const uploadDocument = async (req, res, next) => {
         ));
       }
     }
-    if (storageUsed - (oldDocument?.size || 0) + req.file.size > storageBudget()) {
+    if (storageUsed - (oldDocument?.size || 0) + req.file.size > r2StorageBudget()) {
       return next(new AppError('Upload paused to stay below the configured R2 storage safety limit.', 413));
     }
 
-    await reserveOperation('write');
+    await reserveR2Operation('write');
     objectKey = `resources/${category}/${randomUUID()}.pdf`;
     const client = getR2Client();
     await client.send(new PutObjectCommand({
@@ -422,7 +400,7 @@ export const uploadDocument = async (req, res, next) => {
     }
     if (oldDocument) {
       try {
-        await reserveOperation('write');
+        await reserveR2Operation('write');
         await client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: oldDocument.objectKey }));
         await ResourceDocument.deleteOne({ _id: oldDocument._id });
       } catch {
@@ -448,7 +426,7 @@ export const deleteDocument = async (req, res, next) => {
     if (!/^[a-f\d]{24}$/i.test(req.params.id)) return next(new AppError('Invalid document ID.', 400));
     const document = await ResourceDocument.findById(req.params.id);
     if (!document) return next(new AppError('Document not found.', 404));
-    await reserveOperation('write');
+    await reserveR2Operation('write');
     await getR2Client().send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: document.objectKey }));
     await document.deleteOne();
     broadcastResourceUpdate();
@@ -464,7 +442,7 @@ export const deleteAllDocuments = async (_req, res, next) => {
     const documents = await ResourceDocument.find();
     const client = getR2Client();
     for (const document of documents) {
-      await reserveOperation('write');
+      await reserveR2Operation('write');
       await client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME, Key: document.objectKey }));
       await document.deleteOne();
       didDelete = true;
@@ -503,7 +481,7 @@ export const downloadDocument = async (req, res, next) => {
     if (!document) return next(new AppError('Document not found.', 404));
     const categoryEnabled = await ResourceCategory.exists({ id: document.category, enabled: true });
     if (!categoryEnabled) return next(new AppError('This resource category is currently disabled.', 404));
-    await reserveOperation('read');
+    await reserveR2Operation('read');
     const range = req.headers.range;
     const result = await getR2Client().send(new GetObjectCommand({
       Bucket: process.env.R2_BUCKET_NAME,

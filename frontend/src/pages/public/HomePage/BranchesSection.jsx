@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, Location03Icon, Location01Icon } from '@hugeicons/core-free-icons';
-const Slide1 = '/images/slide-01-1280.webp';
-const Slide2 = '/images/slide-02-1280.webp';
-const Slide3 = '/images/slide-03-1280.webp';
+import { apiFetch, apiUrl } from '../../../utils/api';
 import { SectionHeading } from './SectionHeading';
 import RightUpIcon from '../../../assets/images/icons/right-up.png';
 import './BranchesSection.css';
@@ -13,6 +11,26 @@ export const Branches = () => {
   const animationFrameRef = useRef(null);
   const targetRef = useRef(null);
   const [scrollState, setScrollState] = useState({ overflow: false, atStart: true, atEnd: true });
+  const [websiteBranches, setWebsiteBranches] = useState([]);
+  const [isLoadingBranches, setIsLoadingBranches] = useState(true);
+  const cards = websiteBranches;
+
+  useEffect(() => {
+    let active = true;
+    apiFetch('/api/website-branches')
+      .then(async (response) => {
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.message || `Public branch API returned ${response.status}.`);
+        }
+        const result = await response.json();
+        return result.data?.branches ?? [];
+      })
+      .then((items) => active && setWebsiteBranches(items))
+      .catch(() => {})
+      .finally(() => active && setIsLoadingBranches(false));
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const cards = cardsRef.current;
@@ -55,6 +73,22 @@ export const Branches = () => {
       observer.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    const cardsElement = cardsRef.current;
+    if (!cardsElement) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const maxScroll = Math.max(0, cardsElement.scrollWidth - cardsElement.clientWidth);
+      setScrollState({
+        overflow: maxScroll > 1,
+        atStart: cardsElement.scrollLeft <= 1,
+        atEnd: cardsElement.scrollLeft >= maxScroll - 1,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [websiteBranches.length]);
+
+  if (isLoadingBranches || cards.length === 0) return null;
 
   const moveCards = (direction) => {
     const cards = cardsRef.current;
@@ -107,66 +141,31 @@ export const Branches = () => {
         Visit Any Of Our<br /><span>Branches</span>
       </SectionHeading>
       <div className={`branches-cards${scrollState.overflow ? ' has-overflow' : ''}`} ref={cardsRef}>
-        <a href="/" className="branch-card branch-card-1 reveal-section">
-          <div className="branch-card-image-container">
-            <img srcSet="/images/slide-01-640.webp 640w, /images/slide-01-1280.webp 1280w, /images/slide-01-2048.webp 2048w" sizes="(max-width: 750px) 300px, 400px" loading="lazy" fetchPriority="low" decoding="async" width="2048" height="1365"
-              className="branch-card-image"
-              src={Slide1}
-              alt=""
-            />
-          </div>
-          <div className="branch-card-state">BAUCHI</div>
-          <div className="branch-card-button">
-            <HugeiconsIcon icon={Location01Icon} className='branch-card-button-icon' />
-            <span>Bauchi</span>
-          </div>
-          <h3>Bauchi Expressions</h3>
-          <img loading="lazy" fetchPriority="low" decoding="async" width="16" height="16" alt="" src={RightUpIcon} className="branch-card-icon" />
-          <div className="branch-card-box">
-            Christ Alive Power Assembly Have Branches in Bauchi State,
-            Alongside it's Headquater. Click To Learn More.
-          </div>
-        </a>
-        <a href="/" className="branch-card branch-card-2 reveal-section">
-          <div className="branch-card-image-container">
-            <img srcSet="/images/slide-02-640.webp 640w, /images/slide-02-1280.webp 1280w, /images/slide-02-2048.webp 2048w" sizes="(max-width: 750px) 300px, 400px" loading="lazy" fetchPriority="low" decoding="async" width="2048" height="1365"
-              className="branch-card-image"
-              src={Slide2}
-              alt=""
-            />
-          </div>
-          <div className="branch-card-state">WUKARI</div>
-          <div className="branch-card-button">
-            <HugeiconsIcon icon={Location01Icon} className='branch-card-button-icon' />
-            <span>Taraba</span>
-          </div>
-          <h3>Wukari Expressions</h3>
-          <img loading="lazy" fetchPriority="low" decoding="async" width="16" height="16" alt="" src={RightUpIcon} className="branch-card-icon" />
-          <div className="branch-card-box">
-            Christ Alive Power Assembly Have Branches Located in Taraba State,
-            Wukari To Be Precise. Learn More.
-          </div>
-        </a>
-        <a href="/" className="branch-card branch-card-3 reveal-section">
-          <div className="branch-card-image-container">
-            <img srcSet="/images/slide-03-640.webp 640w, /images/slide-03-1280.webp 1280w, /images/slide-03-2048.webp 2048w" sizes="(max-width: 750px) 300px, 400px" loading="lazy" fetchPriority="low" decoding="async" width="2048" height="1365"
-              className="branch-card-image"
-              src={Slide3}
-              alt=""
-            />
-          </div>
-          <div className="branch-card-state">JOS</div>
-          <div className="branch-card-button">
-            <HugeiconsIcon icon={Location01Icon} className='branch-card-button-icon' />
-            <span>Plateau</span>
-          </div>
-          <h3>Jos Expressions</h3>
-          <img loading="lazy" fetchPriority="low" decoding="async" width="16" height="16" alt="" src={RightUpIcon} className="branch-card-icon" />
-          <div className="branch-card-box">
-            Christ Alive Power Assembly Have A Branch Located in Plateau
-            State, Jos To Be Precise. Click To Learn More.
-          </div>
-        </a>
+        {cards.map((branch, index) => (
+          <a href='/' className={`branch-card branch-card-${index + 1} reveal-section`} key={branch._id ?? branch.id}>
+            <div className='branch-card-image-container'>
+              <img
+                sizes='(max-width: 750px) 300px, 400px'
+                loading='lazy'
+                fetchPriority='low'
+                decoding='async'
+                width='2048'
+                height='1365'
+                className='branch-card-image'
+                src={branch.imageUrl?.startsWith('/api/') ? apiUrl(branch.imageUrl) : branch.imageUrl}
+                alt=''
+              />
+            </div>
+            <div className='branch-card-state'>{branch.stateLabel}</div>
+            <div className='branch-card-button'>
+              <HugeiconsIcon icon={Location01Icon} className='branch-card-button-icon' />
+              <span>{branch.location}</span>
+            </div>
+            <h3>{branch.title}</h3>
+            <img loading='lazy' fetchPriority='low' decoding='async' width='16' height='16' alt='' src={RightUpIcon} className='branch-card-icon' />
+            <div className='branch-card-box'>{branch.description}</div>
+          </a>
+        ))}
       </div>
       {scrollState.overflow && <div className="branches-swiper-btns">
         <button className="branches-swiper-btn prev-btn" type="button" aria-label="Previous branches" disabled={scrollState.atStart} onClick={() => moveCards(-1)}>

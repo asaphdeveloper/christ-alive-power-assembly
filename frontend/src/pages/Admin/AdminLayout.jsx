@@ -9,6 +9,7 @@ import {
   MapPin,
   MapPinned,
   ChartNoAxesCombined,
+  PanelsTopLeft,
   Settings,
   Users,
 } from 'lucide-react';
@@ -91,6 +92,11 @@ const headOfMediaNavItems = [
     label: 'Upload resources',
     to: '/admin/upload-resource',
     icon: Clapperboard,
+  },
+  {
+    label: 'Manage website',
+    to: '/admin/manage-website',
+    icon: PanelsTopLeft,
   },
   { label: 'Public website', to: '/', icon: ExternalLink },
 ];

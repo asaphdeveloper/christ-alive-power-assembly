@@ -78,6 +78,11 @@ const HeadOfMediaOverviewPage = lazy(() =>
     (module) => ({ default: module.HeadOfMediaOverviewPage }),
   ),
 );
+const ManageWebsitePage = lazy(() =>
+  import('./pages/Admin/headOfMedia/ManageWebsitePage').then((module) => ({
+    default: module.ManageWebsitePage,
+  })),
+);
 const AdminsPage = lazy(() =>
   import('./pages/Admin/shared/admins/AdminsPage').then((module) => ({
     default: module.AdminsPage,
@@ -248,6 +253,14 @@ function App() {
                 element={
                   <RequireRole roles={['head-of-media']}>
                     <HeadOfMediaOverviewPage />
+                  </RequireRole>
+                }
+              />
+              <Route
+                path='admin/manage-website'
+                element={
+                  <RequireRole roles={['head-of-media']}>
+                    <ManageWebsitePage />
                   </RequireRole>
                 }
               />

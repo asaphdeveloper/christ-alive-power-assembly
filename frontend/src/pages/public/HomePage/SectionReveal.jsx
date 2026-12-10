@@ -40,8 +40,10 @@ export const SectionReveal = ({ children, effect }) => {
     };
     observeTargets();
 
-    // Resource filters can render new cards after the section first appears.
-    const changes = effect === 'resources' ? new MutationObserver(observeTargets) : null;
+    // Resources and public branches can render cards after their initial load.
+    const changes = ['resources', 'branches'].includes(effect)
+      ? new MutationObserver(observeTargets)
+      : null;
     changes?.observe(root, { childList: true, subtree: true });
 
     return () => {

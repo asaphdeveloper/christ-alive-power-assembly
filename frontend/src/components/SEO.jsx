@@ -57,6 +57,10 @@ const pages = {
     'Upload Resources | Christ Alive Power Assembly',
     'Manage headquarter media documents and hymn resources for Christ Alive Power Assembly.',
   ],
+  '/admin/manage-website': [
+    'Manage Website | Christ Alive Power Assembly',
+    'Manage public website branch cards for Christ Alive Power Assembly.',
+  ],
 };
 
 export function SEO() {
