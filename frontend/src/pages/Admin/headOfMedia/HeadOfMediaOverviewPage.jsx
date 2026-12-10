@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Clapperboard,
+  CalendarClock,
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { AdminLayout } from '../AdminLayout';
@@ -27,6 +28,12 @@ const overviewLinks = [
     description: 'See the highest recorded attendance for each branch.',
     to: '/admin/attendance-statistics',
     icon: ChartNoAxesCombined,
+  },
+  {
+    title: 'Upcoming programs',
+    description: 'Post and manage programs shown on the public website.',
+    to: '/admin/manage-programs',
+    icon: CalendarClock,
   },
   {
     title: 'Upload resources',

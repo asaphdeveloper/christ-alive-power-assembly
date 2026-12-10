@@ -5,6 +5,7 @@ import multer from 'multer';
 import AppError from '../utils/appError.js';
 import ResourceDocument from '../models/resourceDocument.model.js';
 import WebsiteBranch from '../models/websiteBranch.model.js';
+import UpcomingPrograms from '../models/upcomingPrograms.model.js';
 import { getR2Client } from '../services/resourceStorage.js';
 import { reserveR2Operation, r2StorageBudget } from '../services/r2Usage.js';
 
@@ -50,11 +51,12 @@ const imageExtension = (file) => {
 };
 
 const getImageStorageUsed = async () => {
-  const [documents, websiteImages] = await Promise.all([
+  const [documents, websiteImages, programImages] = await Promise.all([
     ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
     WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
+    UpcomingPrograms.aggregate([{ $unwind: '$programs' }, { $group: { _id: null, bytes: { $sum: '$programs.imageSize' } } }]),
   ]);
-  return (documents[0]?.bytes || 0) + (websiteImages[0]?.bytes || 0);
+  return (documents[0]?.bytes || 0) + (websiteImages[0]?.bytes || 0) + (programImages[0]?.bytes || 0);
 };
 
 const toPublicBranch = (branch) => {

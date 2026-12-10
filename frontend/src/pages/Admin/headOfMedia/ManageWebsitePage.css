@@ -51,6 +51,12 @@
   background: #fff;
 }
 
+.manage-website-page > .manage-programs-page {
+  grid-column: 1 / -1;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .manage-website-form {
   display: grid;
   gap: 18px;
@@ -92,7 +98,7 @@
 
 .manage-website-fields {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -158,6 +164,7 @@
 
 .manage-website-photo-section {
   display: flex;
+  grid-column: 1 / -1;
   min-width: 0;
   flex-direction: column;
   gap: 8px;
@@ -171,7 +178,7 @@
 
 .manage-website-form .branch-media-file-picker {
   display: flex;
-  grid-column: 1 / -1;
+  flex: 1;
   width: 100%;
   min-width: 0;
   min-height: 250px;
@@ -274,23 +281,28 @@
 
 .manage-website-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 
 .manage-website-card {
-  display: grid;
-  grid-template-rows: 150px 1fr auto;
-  overflow: hidden;
-  border: 1px solid #e4e9e6;
-  border-radius: 11px;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid #edf1ee;
   background: #fff;
 }
 
 .manage-website-card > img,
 .manage-website-card-placeholder {
-  width: 100%;
-  height: 150px;
+  width: 64px;
+  height: 48px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 6px;
   object-fit: cover;
 }
 
@@ -303,9 +315,11 @@
 
 .manage-website-card-copy {
   display: grid;
+  min-width: 0;
+  flex: 1;
   align-content: start;
-  gap: 7px;
-  padding: 14px;
+  gap: 4px;
+  padding: 0;
 }
 
 .manage-website-card-copy > span {
@@ -334,8 +348,9 @@
 
 .manage-website-card-actions {
   display: flex;
+  flex: 0 0 auto;
   gap: 8px;
-  padding: 0 14px 14px;
+  padding: 0;
 }
 
 .manage-website-card-actions button {
@@ -370,6 +385,16 @@
 
   .manage-website-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .manage-website-description-field,
+  .manage-website-photo-section {
+    grid-column: 1;
+  }
+
+  .manage-website-fields textarea {
+    height: auto;
+    min-height: 82px;
   }
 
   .manage-website-description-field,

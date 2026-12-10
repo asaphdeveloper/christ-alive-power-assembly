@@ -1,0 +1,43 @@
+.manage-programs-page { max-width: 1180px; margin: 0 auto; padding: 12px 0 40px; }
+.manage-programs-heading { margin-bottom: 24px; }
+.manage-programs-heading > span { display: inline-flex; align-items: center; gap: 8px; color: #087f5b; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.manage-programs-heading h1, .manage-programs-heading h2 { margin: 10px 0 6px; color: #19382b; font-size: clamp(22px, 2.6vw, 30px); }
+.manage-programs-page.is-embedded { max-width: none; margin: 0; }
+.manage-programs-heading p { max-width: 620px; margin: 0; color: #758279; font-size: 12px; line-height: 1.5; }
+.manage-programs-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
+.manage-programs-form, .manage-programs-list { min-width: 0; padding: 22px; border: 1px solid #e1e9e4; border-radius: 16px; background: #fff; }
+.manage-programs-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.manage-programs-form h2, .manage-programs-list h2 { margin: 0; color: #19382b; font-size: 17px; }
+.manage-programs-form > h2, .manage-programs-form .manage-program-description-field, .manage-programs-form .manage-program-image-label, .manage-programs-form .branch-media-file-picker, .manage-programs-form-actions { grid-column: 1 / -1; }
+.manage-programs-form label { display: grid; gap: 6px; color: #526158; font-size: 12px; font-weight: 600; }
+.manage-programs-form input, .manage-programs-form textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #dce5df; border-radius: 8px; color: #26352d; font: inherit; font-size: 13px; }
+.manage-programs-form input { min-height: 40px; }
+.manage-programs-form textarea { resize: none; }
+.manage-programs-form .manage-program-image-label { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 6px; margin-bottom: -8px; white-space: nowrap; }
+.manage-programs-form .manage-program-image-label > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manage-programs-form .branch-media-file-picker { display: flex; grid-column: 1 / -1; width: 100%; min-width: 0; min-height: 250px; flex-direction: column; align-items: center; justify-content: center; gap: 8px; justify-self: start; padding: 53px 68px; border: 1px dashed #b9cec1; border-radius: 8px; color: #087f5b; transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; cursor: pointer; }
+.manage-programs-form .branch-media-file-picker:hover, .manage-programs-form .branch-media-file-picker.is-drag-active { border-color: #087f5b; background: #fbfdfb; }
+.manage-programs-form .branch-media-file-picker.is-drag-active { border-style: solid; box-shadow: 0 0 0 3px rgba(8, 127, 91, .12); }
+.manage-programs-form .branch-media-file-picker input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.manage-programs-form .branch-media-file-picker span { max-width: 100%; overflow: hidden; color: #58665e; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.manage-programs-form .branch-media-file-picker img { display: block; width: 122px; height: 96px; object-fit: contain; opacity: .5; }
+.manage-programs-form .branch-media-file-picker img.is-image-preview { border-radius: 5px; object-fit: cover; opacity: 1; }
+.manage-programs-form-actions, .manage-program-actions { display: flex; align-items: center; gap: 8px; }
+.manage-programs-form-actions button, .manage-program-actions button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 0; border-radius: 8px; background: #087f5b; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.manage-programs-form-actions button:disabled { cursor: not-allowed; opacity: .6; }
+.manage-programs-form-actions button.is-secondary, .manage-program-actions button { border: 1px solid #dce5df; background: #fff; color: #526158; }
+.manage-program-actions button:last-child { color: #b42318; }
+.manage-programs-list h2 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.manage-programs-list h2 span { color: #758279; font-size: 12px; }
+.manage-program-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid #edf1ee; }
+.manage-program-item-content { display: flex; min-width: 0; align-items: center; justify-content: flex-start; gap: 10px; }
+.manage-program-item-image { width: 64px; height: 48px; flex: 0 0 auto; border-radius: 6px; object-fit: cover; }
+.manage-program-item h3 { margin: 0; color: #26352d; font-size: 14px; }
+.manage-program-item p, .manage-programs-empty { margin: 5px 0 0; color: #758279; font-size: 12px; line-height: 1.5; }
+.manage-program-actions { flex-shrink: 0; }
+.manage-program-actions button { width: 36px; min-height: 36px; padding: 0; }
+.manage-programs-error { color: #b42318; font-size: 13px; }
+.manage-programs-loading { display: flex; align-items: center; gap: 10px; color: #758279; font-size: 13px; }
+@media (max-width: 760px) { .manage-programs-layout, .manage-programs-form { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .manage-programs-form, .manage-programs-list { padding: 18px 14px; } .manage-program-item { align-items: flex-start; } .manage-program-item-content { align-items: flex-start; } }
+@media (max-width: 760px) { .manage-programs-form .branch-media-file-picker { padding: 35px 20px; } }

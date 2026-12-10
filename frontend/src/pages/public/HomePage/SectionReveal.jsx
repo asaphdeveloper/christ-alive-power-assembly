@@ -40,8 +40,8 @@ export const SectionReveal = ({ children, effect }) => {
     };
     observeTargets();
 
-    // Resources and public branches can render cards after their initial load.
-    const changes = ['resources', 'branches'].includes(effect)
+    // Async public sections can render cards after their initial load.
+    const changes = ['resources', 'branches', 'upcoming'].includes(effect)
       ? new MutationObserver(observeTargets)
       : null;
     changes?.observe(root, { childList: true, subtree: true });

@@ -1,6 +1,6 @@
 import { AdminLayout } from '../AdminLayout';
 import { useAuth } from '../../../auth/useAuth';
-import { ArrowRight, ChartNoAxesCombined, ClipboardCheck } from 'lucide-react';
+import { ArrowRight, CalendarClock, ChartNoAxesCombined, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import './BranchMediaOverviewPage.css';
 
@@ -22,7 +22,12 @@ const overviewLinks = [
 ];
 
 export function BranchMediaOverviewPage() {
-  useAuth();
+  const { admin } = useAuth();
+  const isHeadquarters = /headquarters?/i.test(admin?.branch?.name ?? '');
+  const links = isHeadquarters ? [
+    ...overviewLinks,
+    { title: 'Upcoming programs', description: 'Post and manage programs shown on the public website.', to: '/admin/manage-programs', label: 'Manage upcoming programs', icon: CalendarClock },
+  ] : overviewLinks;
   return (
     <AdminLayout
       workspace='branch-media-admin'
@@ -37,7 +42,7 @@ export function BranchMediaOverviewPage() {
           <p id='branch-media-overview-title'>BRANCH MEDIA ADMIN</p>
         </header>
         <div className='branch-media-overview-links'>
-          {overviewLinks.map(({ title, description, to, label, icon: Icon }) => (
+          {links.map(({ title, description, to, label, icon: Icon }) => (
             <Link className='branch-media-overview-card' key={title} to={to} aria-label={label}>
               <span className='branch-media-overview-icon'>
                 <Icon size={19} aria-hidden='true' />

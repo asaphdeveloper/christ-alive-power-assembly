@@ -83,7 +83,6 @@
 
 .home-reveal--branches .branch-card {
   --reveal-y: 52px;
-  --reveal-scale: 0.96;
   --reveal-duration: 0.85s;
 }
 

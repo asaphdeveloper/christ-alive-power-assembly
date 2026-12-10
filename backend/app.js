@@ -11,6 +11,7 @@ import { router as resourceRouter } from './routes/resource.routes.js';
 import { router as attendanceRouter } from './routes/attendance.routes.js';
 import { router as notificationRouter } from './routes/notification.routes.js';
 import { router as websiteBranchRouter } from './routes/websiteBranch.routes.js';
+import { router as upcomingProgramsRouter } from './routes/upcomingPrograms.routes.js';
 import { globalErrorHandler } from './controllers/error.controller.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 
@@ -65,6 +66,7 @@ app.use('/api/resources', resourceRouter);
 app.use('/api/attendance', attendanceRouter);
 app.use('/api/notifications', notificationRouter);
 app.use('/api/website-branches', websiteBranchRouter);
+app.use('/api/upcoming-programs', upcomingProgramsRouter);
 
 app.all('*splat', (req, res, next) => {
   next(new AppError(`Page not found`, 404));

@@ -26,6 +26,10 @@
   min-width: 0;
 }
 
+.upcoming-card-image-wrap {
+  position: relative;
+}
+
 .upcoming-card-photo {
   display: block;
   width: 100%;
@@ -62,11 +66,14 @@
   border-left: 2px solid var(--primary-color);
   background: #f6f8f5;
   font: 13px/1.6 Outfit, sans-serif;
-  display: none;
+  display: grid;
+  gap: 6px;
 }
 
 .upcoming-card-schedule>div {
-  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .upcoming-card-schedule>div:last-child {
@@ -80,7 +87,38 @@
 .upcoming-card-schedule dd {
   margin: 0;
   color: #263c2d;
+  text-align: right;
 }
+
+.upcoming-card-countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px 5px;
+  border-radius: 0 0 7px 7px;
+  background: rgb(41 63 77 / 88%);
+}
+
+.upcoming-card-countdown > span {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 0;
+  color: #fff;
+}
+
+.upcoming-card-countdown strong { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; aspect-ratio: 2 / 1; border-radius: 5px; background: #19a58d; box-shadow: 0 1px 0 #087c70; color: #f4f6f2; font: 700 clamp(14px, 1.5vw, 20px)/1 'Arial Narrow', 'Roboto Condensed', sans-serif; font-stretch: condensed; font-variant-numeric: tabular-nums; }
+.upcoming-card-countdown small { color: #a0b1bb; font: 8px/1 'Arial Narrow', 'Roboto Condensed', sans-serif; text-transform: uppercase; }
+.upcoming-card-countdown.is-started { display: block; color: #087f5b; font: 600 13px/1.5 Outfit, sans-serif; }
+.upcoming-empty { color: #6a726b; font: 15px/1.75 Outfit, sans-serif; }
 
 .upcoming-more {
   display: flex;

@@ -5,6 +5,7 @@ import { apiFetch, apiUrl } from '../../../utils/api';
 import { LoadingSpinner } from '../../../components/LoadingSpinner';
 import { Toast } from '../../../components/Toast';
 import { ConfirmationModal } from '../../../components/Admin/ConfirmationModal';
+import { ManageProgramsPanel } from '../shared/ManageProgramsPage';
 import UploadIllustration from '../../../assets/images/upload.svg';
 import UploadReadyIllustration from '../../../assets/images/upload-ready.svg';
 import './ManageWebsitePage.css';
@@ -189,33 +190,35 @@ export function ManageWebsitePage() {
               Description
               <textarea name='description' value={form.description} onChange={changeField} maxLength={320} rows={3} placeholder='Write a short description for visitors.' required />
             </label>
-            <label className='manage-website-photo-label'>
-              Branch photo <span>{editingId ? 'Optional when keeping the current photo' : 'Required · JPEG, PNG, or WebP · up to 8 MB'}</span>
-            </label>
-            <label
-              className={`branch-media-file-picker${isImageDragActive ? ' is-drag-active' : ''}`}
-              onDragEnter={(event) => {
-                event.preventDefault();
-                setIsImageDragActive(true);
-              }}
-              onDragOver={(event) => event.preventDefault()}
-              onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) {
-                  setIsImageDragActive(false);
-                }
-              }}
-              onDrop={handleImageDrop}
-            >
-              <input
-                ref={imageInputRef}
-                type='file'
-                name='image'
-                accept='image/jpeg,image/png,image/webp'
-                onChange={(event) => selectImage(event.target.files?.[0] ?? null)}
-              />
-              <img src={selectedImage ? UploadReadyIllustration : UploadIllustration} alt='' aria-hidden='true' />
-              <span>{selectedImage?.name ?? (editingId ? 'Choose a new photo or keep the current one' : 'Choose a photo')}</span>
-            </label>
+            <div className='manage-website-photo-section'>
+              <label className='manage-website-photo-label'>
+                Branch photo <span>{editingId ? 'Optional when keeping the current photo' : 'Required · JPEG, PNG, or WebP · up to 8 MB'}</span>
+              </label>
+              <label
+                className={`branch-media-file-picker${isImageDragActive ? ' is-drag-active' : ''}`}
+                onDragEnter={(event) => {
+                  event.preventDefault();
+                  setIsImageDragActive(true);
+                }}
+                onDragOver={(event) => event.preventDefault()}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    setIsImageDragActive(false);
+                  }
+                }}
+                onDrop={handleImageDrop}
+              >
+                <input
+                  ref={imageInputRef}
+                  type='file'
+                  name='image'
+                  accept='image/jpeg,image/png,image/webp'
+                  onChange={(event) => selectImage(event.target.files?.[0] ?? null)}
+                />
+                <img src={selectedImage ? UploadReadyIllustration : UploadIllustration} alt='' aria-hidden='true' />
+                <span>{selectedImage?.name ?? (editingId ? 'Choose a new photo or keep the current photo' : 'Choose a photo')}</span>
+              </label>
+            </div>
           </div>
           {error && <p className='manage-website-error' role='alert'>{error}</p>}
           <div className='manage-website-form-actions'>
@@ -258,6 +261,7 @@ export function ManageWebsitePage() {
             <p className='manage-website-empty'>No public branch cards have been added yet.</p>
           )}
         </section>
+        <ManageProgramsPanel embedded />
         {feedback && <Toast key={feedback.id} message={feedback.message} type={feedback.type} />}
         {deleteTarget && (
           <ConfirmationModal

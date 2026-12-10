@@ -6,6 +6,7 @@ import ResourceDocument from '../models/resourceDocument.model.js';
 import ResourceCategory from '../models/resourceCategory.model.js';
 import ResourceUsage from '../models/resourceUsage.model.js';
 import WebsiteBranch from '../models/websiteBranch.model.js';
+import UpcomingPrograms from '../models/upcomingPrograms.model.js';
 import Hymn from '../models/hymn.model.js';
 import { getR2Client, isR2Configured, listResourceCategories } from '../services/resourceStorage.js';
 import { broadcastResourceUpdate } from '../services/resourceEvents.js';
@@ -57,10 +58,11 @@ function ensurePdfSignature(file) {
 
 export const listAdminDocuments = async (_req, res, next) => {
   try {
-    const [documents, usedBytes, websiteImageBytes, usage, categories] = await Promise.all([
+    const [documents, usedBytes, websiteImageBytes, programImageBytes, usage, categories] = await Promise.all([
       ResourceDocument.find().sort({ createdAt: -1 }).lean(),
       ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
       WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
+      UpcomingPrograms.aggregate([{ $unwind: '$programs' }, { $group: { _id: null, bytes: { $sum: '$programs.imageSize' } } }]),
       ResourceUsage.findOne({ month: currentR2Month() }).lean(),
       listResourceCategories({ includeDisabled: true }),
     ]);
@@ -71,7 +73,7 @@ export const listAdminDocuments = async (_req, res, next) => {
         categories,
         usage: {
           r2Configured: isR2Configured(),
-          storageBytes: (usedBytes[0]?.bytes || 0) + (websiteImageBytes[0]?.bytes || 0),
+          storageBytes: (usedBytes[0]?.bytes || 0) + (websiteImageBytes[0]?.bytes || 0) + (programImageBytes[0]?.bytes || 0),
           storageBudgetBytes: r2StorageBudget(),
           reads: usage?.reads || 0,
           writes: usage?.writes || 0,
@@ -200,9 +202,10 @@ export const deleteResourceCategory = async (req, res, next) => {
 
 export const getResourceUsage = async (_req, res, next) => {
   try {
-    const [storage, websiteImageStorage, usage] = await Promise.all([
+    const [storage, websiteImageStorage, programImageStorage, usage] = await Promise.all([
       ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
       WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
+      UpcomingPrograms.aggregate([{ $unwind: '$programs' }, { $group: { _id: null, bytes: { $sum: '$programs.imageSize' } } }]),
       ResourceUsage.findOne({ month: currentR2Month() }).lean(),
     ]);
     res.status(200).json({
@@ -210,7 +213,7 @@ export const getResourceUsage = async (_req, res, next) => {
       data: {
         usage: {
           r2Configured: isR2Configured(),
-          storageBytes: (storage[0]?.bytes || 0) + (websiteImageStorage[0]?.bytes || 0),
+          storageBytes: (storage[0]?.bytes || 0) + (websiteImageStorage[0]?.bytes || 0) + (programImageStorage[0]?.bytes || 0),
           storageBudgetBytes: r2StorageBudget(),
           reads: usage?.reads || 0,
           writes: usage?.writes || 0,
@@ -346,11 +349,12 @@ export const uploadDocument = async (req, res, next) => {
     }
     ensurePdfSignature(req.file);
 
-    const [resourceStorage, websiteImageStorage] = await Promise.all([
+    const [resourceStorage, websiteImageStorage, programImageStorage] = await Promise.all([
       ResourceDocument.aggregate([{ $group: { _id: null, bytes: { $sum: '$size' } } }]),
       WebsiteBranch.aggregate([{ $group: { _id: null, bytes: { $sum: '$imageSize' } } }]),
+      UpcomingPrograms.aggregate([{ $unwind: '$programs' }, { $group: { _id: null, bytes: { $sum: '$programs.imageSize' } } }]),
     ]);
-    const storageUsed = (resourceStorage[0]?.bytes || 0) + (websiteImageStorage[0]?.bytes || 0);
+    const storageUsed = (resourceStorage[0]?.bytes || 0) + (websiteImageStorage[0]?.bytes || 0) + (programImageStorage[0]?.bytes || 0);
     const oldDocument = req.body.replaceId
       ? await ResourceDocument.findOne({ _id: req.body.replaceId, category })
       : null;
